@@ -45,9 +45,21 @@ jobs:
               implementation("com.google.android.material:material:1.12.0"); implementation("net.java.dev.jna:jna:5.14.0@aar"); implementation("com.alphacephei:vosk-android:0.3.47@aar")
           }
           EOF
-          cat << 'EOF' > src/app/src/main/res/drawable/ic_bg.xml
-          <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#FF6600" android:pathData="M0,0h108v108h-108z"/></vector>
-          EOF
+                    python3 - << 'PY'
+          p = "android.permission."
+          perms = "".join(f'<uses-permission android:name="{p}{x}"/>' for x in ["INTERNET","RECORD_AUDIO","FOREGROUND_SERVICE","FOREGROUND_SERVICE_MICROPHONE","POST_NOTIFICATIONS"])
+          xml = (
+              '<manifest xmlns:android="http://android.com" xmlns:tools="http://android.com">'
+              + perms +
+              '<application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="AnNote" android:largeHeap="true" android:theme="@style/Theme.Material3.Dark.NoActionBar" tools:replace="android:allowBackup,android:label,android:theme">'
+              '<activity android:name=".MainActivity" android:exported="true"><intent-filter>'
+              '<action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>'
+              '</intent-filter></activity>'
+              '<service android:name=".RecService" android:exported="false" android:foregroundServiceType="microphone"/>'
+              '</application></manifest>'
+          )
+          open("src/app/src/main/AndroidManifest.xml", "w").write(xml)
+          PY
           cat << 'EOF' > src/app/src/main/res/drawable/ic_fg.xml
           <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#FFFFFF" android:pathData="M24,74 L36,34 L43,34 L55,74 L48.5,74 L39.5,43 L30.5,74 Z"/><path android:fillColor="#0B0B0D" android:pathData="M39.5,49 C41.4,49 43,50.6 43,52.5 L43,59.5 C43,61.4 41.4,63 39.5,63 C37.6,63 36,61.4 36,59.5 L36,52.5 C36,50.6 37.6,49 39.5,49 Z"/><path android:strokeColor="#0B0B0D" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M33.5,58.5 C33.5,62 36.2,65 39.5,65 C42.8,65 45.5,62 45.5,58.5 M39.5,65 L39.5,70 M36,70 L43,70"/><path android:fillColor="#FFFFFF" android:pathData="M60,74 L60,34 L66.5,34 L78,59 L78,34 L84,34 L84,74 L77.5,74 L66,49 L66,74 Z"/></vector>
           EOF
