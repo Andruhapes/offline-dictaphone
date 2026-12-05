@@ -30,7 +30,7 @@ jobs:
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
           EOF
-                - name: Step 2 Icons and Manifest
+      - name: Step 2 Icons and Manifest
         run: |
           cat << 'EOF' > src/app/build.gradle.kts
           plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
