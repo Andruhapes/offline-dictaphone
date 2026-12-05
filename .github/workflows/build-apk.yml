@@ -1,4 +1,4 @@
-name: Build AnNote v14 Final
+name: Build AnNote v14 Ultimate Fix
 on:
   push:
     branches: [ "main", "master" ]
@@ -13,7 +13,7 @@ jobs:
       - name: Patch v11 to AnNote v14
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then echo "ZIP не найден"; exit 1; fi
+          if [ -z "$ZIP_FILE" ]; then echo "ZIP archive not found"; exit 1; fi
           unzip -o "$ZIP_FILE" -d src
           if [ ! -f src/settings.gradle.kts ]; then
             SUB=$(find src -maxdepth 2 -name "settings.gradle.kts" -printf "%h\n" | head -n 1)
@@ -22,14 +22,33 @@ jobs:
 
           cat << 'EOF' > src/LICENSE
           MIT License
+
           Copyright (c) 2026 Andrey Kozlov (andruhapes@gmail.com)
-          Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-          The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-          THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+          Permission is hereby granted, free of charge, to any person obtaining a copy
+          of this software and associated documentation files (the "Software"), to deal
+          in the Software without restriction, including without limitation the rights
+          to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+          copies of the Software, and to permit persons to whom the Software is
+          furnished to do so, subject to the following conditions:
+
+          The above copyright notice and this permission notice shall be included in all
+          copies or substantial portions of the Software.
+
+          THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+          IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+          FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+          AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+          LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+          OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+          SOFTWARE.
           EOF
 
           rm -rf src/app/src/main/res/mipmap-* src/app/src/main/res/drawable/ic_launcher*
-          mkdir -p src/app/src/main/res/drawable src/app/src/main/res/mipmap-anydpi-v26
+          mkdir -p src/app/src/main/res/drawable src/app/src/main/res/mipmap-anydpi-v26 \
+                   src/app/src/main/res/mipmap-mdpi src/app/src/main/res/mipmap-hdpi \
+                   src/app/src/main/res/mipmap-xhdpi src/app/src/main/res/mipmap-xxhdpi src/app/src/main/res/mipmap-xxxhdpi
+
           cat << 'EOF' > src/app/src/main/res/drawable/ic_launcher_background.xml
           <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#FF6600" android:pathData="M0,0h108v108h-108z"/></vector>
           EOF
@@ -42,42 +61,84 @@ jobs:
           cp src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml src/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
           python3 - << 'PY'
-          import glob, re
+          import glob, re, zlib, struct, shutil
+
+          def make_png(path, w=192, h=192):
+              raw = bytearray()
+              for y in range(h):
+                  raw.append(0)
+                  for x in range(w):
+                      r, g, b, a = 255, 102, 0, 255
+                      if 52 <= y <= 140:
+                          cx_a = 66
+                          half_w = int((y - 52) * 0.30)
+                          if abs(x - (cx_a - half_w)) <= 5 or abs(x - (cx_a + half_w)) <= 5:
+                              r, g, b = 255, 255, 255
+                      if 61 <= x <= 71 and 90 <= y <= 114:
+                          r, g, b = 11, 11, 13
+                      if 64 <= x <= 68 and 114 <= y <= 130:
+                          r, g, b = 11, 11, 13
+                      if 58 <= x <= 74 and 128 <= y <= 132:
+                          r, g, b = 11, 11, 13
+                      if 52 <= y <= 140:
+                          if 108 <= x <= 118 or 142 <= x <= 152:
+                              r, g, b = 255, 255, 255
+                          diag_x = 113 + int((y - 52) * (34.0 / 88.0))
+                          if abs(x - diag_x) <= 5:
+                              r, g, b = 255, 255, 255
+                      raw.extend((r, g, b, a))
+              def chunk(tag, data):
+                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
+              open(path, "wb").write(png)
+
+          base_png = "src/app/src/main/res/mipmap-xxhdpi/ic_launcher.png"
+          make_png(base_png)
+          for d in ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"]:
+              shutil.copy(base_png, f"src/app/src/main/res/mipmap-{d}/ic_launcher.png")
+              shutil.copy(base_png, f"src/app/src/main/res/mipmap-{d}/ic_launcher_round.png")
 
           for p in glob.glob("src/app/src/main/**/*.xml", recursive=True):
               s = open(p, encoding="utf-8").read()
               s = re.sub(r'(<string name="app_name">)[^<]+(</string>)', r'\g<1>AnNote\g<2>', s)
               s = re.sub(r'android:label="[^"]+"', 'android:label="AnNote"', s)
+              if "AndroidManifest.xml" in p:
+                  s = re.sub(r'\s*android:icon="[^"]+"', '', s)
+                  s = re.sub(r'\s*android:roundIcon="[^"]+"', '', s)
+                  s = s.replace('<application', '<application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"')
               open(p, "w", encoding="utf-8").write(s)
 
-          eula_snippet = r'''
-                  if (!getSharedPreferences("annote_prefs", MODE_PRIVATE).getBoolean("eula_v14", false)) {
-                      android.app.AlertDialog.Builder(this)
-                          .setTitle("AnNote • Правовая информация")
-                          .setMessage("""Условия использования и отказ от гарантий
-
-          Программное обеспечение «AnNote» предоставляется на условиях «КАК ЕСТЬ» («AS IS»), без каких-либо явных или подразумеваемых гарантий. Пользователь принимает на себя все риски, связанные с установкой, использованием и производительностью приложения. Правообладатель ни при каких обстоятельствах не несёт ответственности за любые прямые или косвенные убытки и потерю данных.
-
-          © 2026 Andrey Kozlov. Все права защищены.
-          Почта автора: andruhapes@gmail.com""".trimIndent())
-                          .setCancelable(false)
-                          .setNeutralButton("Написать автору") { _, _ ->
-                              startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:andruhapes@gmail.com")))
-                          }
-                          .setPositiveButton("Принять и продолжить") { _, _ ->
-                              getSharedPreferences("annote_prefs", MODE_PRIVATE).edit().putBoolean("eula_v14", true).apply()
-                          }
-                          .setNegativeButton("Выйти") { _, _ -> finish() }
-                          .show()
-                  }
-          '''
+          eula_on_resume = (
+              '\n        try {\n'
+              '            if (!isFinishing && !getSharedPreferences("annote_prefs", MODE_PRIVATE).getBoolean("eula_v14", false)) {\n'
+              '                getSharedPreferences("annote_prefs", MODE_PRIVATE).edit().putBoolean("eula_v14", true).apply()\n'
+              '                android.app.AlertDialog.Builder(this)\n'
+              '                    .setTitle("AnNote • Правовая информация")\n'
+              '                    .setMessage("Условия использования и отказ от гарантий\\n\\nПрограммное обеспечение «AnNote» предоставляется на условиях «КАК ЕСТЬ» («AS IS»), без каких-либо явных или подразумеваемых гарантий. Пользователь принимает на себя все риски, связанные с установкой, использованием и производительностью приложения. Правообладатель ни при каких обстоятельствах не несёт ответственности за любые прямые или косвенные убытки и потерю данных.\\n\\n© 2026 Andrey Kozlov. Все права защищены.\\nПочта автора: andruhapes@gmail.com")\n'
+              '                    .setNeutralButton("Написать автору") { _, _ ->\n'
+              '                        try { startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:andruhapes@gmail.com"))) } catch (_: Exception) {}\n'
+              '                    }\n'
+              '                    .setPositiveButton("Принять и продолжить", null)\n'
+              '                    .show()\n'
+              '            }\n'
+              '        } catch (_: Exception) {}\n'
+          )
 
           for p in glob.glob("src/app/src/main/**/*.kt", recursive=True):
               s = open(p, encoding="utf-8").read()
               for old in ["OfflineRuDictaphone", "KTM Dictaphone", "Оффлайн Диктофон", "Диктофон"]:
                   s = s.replace(old, "AnNote")
+              # Защита registerReceiver для Android 15 (targetSdk 35)
+              s = re.sub(
+                  r'(?<!ContextCompat\.)registerReceiver\(([^,]+),\s*([^)]+)\)',
+                  r'if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(\1, \2, RECEIVER_NOT_EXPORTED) else registerReceiver(\1, \2)',
+                  s
+              )
               if "class MainActivity" in s and "eula_v14" not in s:
-                  s = re.sub(r'(super\.onCreate\([^)]*\))', r'\1\n' + eula_snippet, s, count=1)
+                  if "override fun onResume()" in s:
+                      s = re.sub(r'(super\.onResume\(\))', lambda m: m.group(1) + eula_on_resume, s, count=1)
+                  else:
+                      s = re.sub(r'(super\.onCreate\([^)]*\))', lambda m: m.group(1) + eula_on_resume, s, count=1)
               open(p, "w", encoding="utf-8").write(s)
           PY
 
@@ -93,5 +154,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: AnNote-android15-v14, path: AnNote-android15-v14.zip }
       - uses: actions/upload-artifact@v4
-        with: { name: AnNote-v14-debug, path: src/app/build/outputs/apk/debug/app-debug.apk }
-        
+      
