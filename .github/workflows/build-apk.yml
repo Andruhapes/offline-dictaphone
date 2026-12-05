@@ -13,6 +13,7 @@ jobs:
       - name: Patch v11 to AnNote v14
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then echo "ZIP не найден"; exit 1; fi
           unzip -o "$ZIP_FILE" -d src
           if [ ! -f src/settings.gradle.kts ]; then
             SUB=$(find src -maxdepth 2 -name "settings.gradle.kts" -printf "%h\n" | head -n 1)
@@ -49,16 +50,16 @@ jobs:
               s = re.sub(r'android:label="[^"]+"', 'android:label="AnNote"', s)
               open(p, "w", encoding="utf-8").write(s)
 
-          for p in glob.glob("src/app/src/main/**/*.kt", recursive=True):
-              s = open(p, encoding="utf-8").read()
-              for old in ["OfflineRuDictaphone", "KTM Dictaphone", "Оффлайн Диктофон", "Диктофон"]:
-                  s = s.replace(old, "AnNote")
-              if "class MainActivity" in s and "eula_v14" not in s:
-                  dialog_code = '''
+          eula_snippet = r'''
                   if (!getSharedPreferences("annote_prefs", MODE_PRIVATE).getBoolean("eula_v14", false)) {
                       android.app.AlertDialog.Builder(this)
                           .setTitle("AnNote • Правовая информация")
-                          .setMessage("Условия использования и отказ от гарантий\\n\\nПрограммное обеспечение «AnNote» предоставляется на условиях «КАК ЕСТЬ» («AS IS»), без каких-либо явных или подразумеваемых гарантий. Пользователь принимает на себя все риски, связанные с установкой, использованием и производительностью приложения. Правообладатель ни при каких обстоятельствах не несёт ответственности за любые прямые или косвенные убытки и потерю данных.\\n\\n© 2026 Andrey Kozlov. Все права защищены.\\nПочта автора: andruhapes@gmail.com")
+                          .setMessage("""Условия использования и отказ от гарантий
+
+          Программное обеспечение «AnNote» предоставляется на условиях «КАК ЕСТЬ» («AS IS»), без каких-либо явных или подразумеваемых гарантий. Пользователь принимает на себя все риски, связанные с установкой, использованием и производительностью приложения. Правообладатель ни при каких обстоятельствах не несёт ответственности за любые прямые или косвенные убытки и потерю данных.
+
+          © 2026 Andrey Kozlov. Все права защищены.
+          Почта автора: andruhapes@gmail.com""".trimIndent())
                           .setCancelable(false)
                           .setNeutralButton("Написать автору") { _, _ ->
                               startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:andruhapes@gmail.com")))
@@ -69,8 +70,14 @@ jobs:
                           .setNegativeButton("Выйти") { _, _ -> finish() }
                           .show()
                   }
-                  '''
-                  s = re.sub(r'(super\.onCreate\([^)]*\))', r'\1\n' + dialog_code, s, count=1)
+          '''
+
+          for p in glob.glob("src/app/src/main/**/*.kt", recursive=True):
+              s = open(p, encoding="utf-8").read()
+              for old in ["OfflineRuDictaphone", "KTM Dictaphone", "Оффлайн Диктофон", "Диктофон"]:
+                  s = s.replace(old, "AnNote")
+              if "class MainActivity" in s and "eula_v14" not in s:
+                  s = re.sub(r'(super\.onCreate\([^)]*\))', r'\1\n' + eula_snippet, s, count=1)
               open(p, "w", encoding="utf-8").write(s)
           PY
 
