@@ -95,7 +95,8 @@ jobs:
           base_png = "src/app/src/main/res/mipmap-xxhdpi/ic_launcher.png"
           make_png(base_png)
           for d in ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"]:
-              shutil.copy(base_png, f"src/app/src/main/res/mipmap-{d}/ic_launcher.png")
+              if d != "xxhdpi":
+                  shutil.copy(base_png, f"src/app/src/main/res/mipmap-{d}/ic_launcher.png")
               shutil.copy(base_png, f"src/app/src/main/res/mipmap-{d}/ic_launcher_round.png")
 
           for p in glob.glob("src/app/src/main/**/*.xml", recursive=True):
@@ -128,7 +129,6 @@ jobs:
               s = open(p, encoding="utf-8").read()
               for old in ["OfflineRuDictaphone", "KTM Dictaphone", "Оффлайн Диктофон", "Диктофон"]:
                   s = s.replace(old, "AnNote")
-              # Защита registerReceiver для Android 15 (targetSdk 35)
               s = re.sub(
                   r'(?<!ContextCompat\.)registerReceiver\(([^,]+),\s*([^)]+)\)',
                   r'if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(\1, \2, RECEIVER_NOT_EXPORTED) else registerReceiver(\1, \2)',
