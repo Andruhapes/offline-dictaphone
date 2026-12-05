@@ -1,4 +1,4 @@
-name: Build AnNote v14 Ultimate Fix
+name: Build AnNote v14 Final
 on:
   push:
     branches: [ "main", "master" ]
@@ -8,17 +8,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Patch v11 to AnNote v14
+      - name: Generate Clean AnNote v14 Project
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then echo "ZIP archive not found"; exit 1; fi
-          unzip -o "$ZIP_FILE" -d src
-          if [ ! -f src/settings.gradle.kts ]; then
-            SUB=$(find src -maxdepth 2 -name "settings.gradle.kts" -printf "%h\n" | head -n 1)
-            cp -r "$SUB"/* src/
-          fi
+          rm -rf src
+          mkdir -p src/app/src/main/java/com/annote/dictaphone src/app/src/main/res/drawable src/app/src/main/res/mipmap-anydpi-v26 src/app/src/main/res/mipmap-mdpi src/app/src/main/res/mipmap-hdpi src/app/src/main/res/mipmap-xhdpi src/app/src/main/res/mipmap-xxhdpi src/app/src/main/res/mipmap-xxxhdpi
 
           cat << 'EOF' > src/LICENSE
           MIT License
@@ -44,25 +37,68 @@ jobs:
           SOFTWARE.
           EOF
 
-          rm -rf src/app/src/main/res/mipmap-* src/app/src/main/res/drawable/ic_launcher*
-          mkdir -p src/app/src/main/res/drawable src/app/src/main/res/mipmap-anydpi-v26 \
-                   src/app/src/main/res/mipmap-mdpi src/app/src/main/res/mipmap-hdpi \
-                   src/app/src/main/res/mipmap-xhdpi src/app/src/main/res/mipmap-xxhdpi src/app/src/main/res/mipmap-xxxhdpi
+          cat << 'EOF' > src/README.md
+          # AnNote — Автономный диктофон (Android 15)
+          © 2026 Andrey Kozlov (andruhapes@gmail.com). Лицензия MIT.
+          Установка и использование осуществляются на свой страх и риск («КАК ЕСТЬ»).
+          EOF
+
+          cat << 'EOF' > src/settings.gradle.kts
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral(); maven { url = uri("https://alphacephei.com") } }
+          }
+          rootProject.name = "AnNote"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > src/build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat << 'EOF' > src/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          EOF
+
+          cat << 'EOF' > src/app/build.gradle.kts
+          plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+          android {
+              namespace = "com.annote.dictaphone"
+              compileSdk = 35
+              defaultConfig { applicationId = "com.annote.dictaphone"; minSdk = 26; targetSdk = 35; versionCode = 14; versionName = "14.0-ktm-ios" }
+              compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+              implementation("net.java.dev.jna:jna:5.14.0@aar")
+              implementation("com.alphacephei:vosk-android:0.3.47@aar")
+          }
+          EOF
 
           cat << 'EOF' > src/app/src/main/res/drawable/ic_launcher_background.xml
           <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#FF6600" android:pathData="M0,0h108v108h-108z"/></vector>
           EOF
+
           cat << 'EOF' > src/app/src/main/res/drawable/ic_launcher_foreground.xml
           <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#FFFFFF" android:pathData="M24,74 L36,34 L43,34 L55,74 L48.5,74 L39.5,43 L30.5,74 Z"/><path android:fillColor="#0B0B0D" android:pathData="M39.5,49 C41.4,49 43,50.6 43,52.5 L43,59.5 C43,61.4 41.4,63 39.5,63 C37.6,63 36,61.4 36,59.5 L36,52.5 C36,50.6 37.6,49 39.5,49 Z"/><path android:strokeColor="#0B0B0D" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M33.5,58.5 C33.5,62 36.2,65 39.5,65 C42.8,65 45.5,62 45.5,58.5 M39.5,65 L39.5,70 M36,70 L43,70"/><path android:fillColor="#FFFFFF" android:pathData="M60,74 L60,34 L66.5,34 L78,59 L78,34 L84,34 L84,74 L77.5,74 L66,49 L66,74 Z"/></vector>
           EOF
+
           cat << 'EOF' > src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           <adaptive-icon xmlns:android="http://android.com"><background android:drawable="@drawable/ic_launcher_background"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>
           EOF
           cp src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml src/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
           python3 - << 'PY'
-          import glob, re, zlib, struct, shutil
-
+          import zlib, struct, shutil
           def make_png(path, w=192, h=192):
               raw = bytearray()
               for y in range(h):
@@ -70,77 +106,211 @@ jobs:
                   for x in range(w):
                       r, g, b, a = 255, 102, 0, 255
                       if 52 <= y <= 140:
-                          cx_a = 66
-                          half_w = int((y - 52) * 0.30)
-                          if abs(x - (cx_a - half_w)) <= 5 or abs(x - (cx_a + half_w)) <= 5:
-                              r, g, b = 255, 255, 255
-                      if 61 <= x <= 71 and 90 <= y <= 114:
-                          r, g, b = 11, 11, 13
-                      if 64 <= x <= 68 and 114 <= y <= 130:
-                          r, g, b = 11, 11, 13
-                      if 58 <= x <= 74 and 128 <= y <= 132:
-                          r, g, b = 11, 11, 13
-                      if 52 <= y <= 140:
-                          if 108 <= x <= 118 or 142 <= x <= 152:
-                              r, g, b = 255, 255, 255
-                          diag_x = 113 + int((y - 52) * (34.0 / 88.0))
-                          if abs(x - diag_x) <= 5:
-                              r, g, b = 255, 255, 255
+                          hw = int((y - 52) * 0.30)
+                          if abs(x - (66 - hw)) <= 5 or abs(x - (66 + hw)) <= 5: r, g, b = 255, 255, 255
+                          if 108 <= x <= 118 or 142 <= x <= 152 or abs(x - (113 + int((y - 52) * 0.386))) <= 5: r, g, b = 255, 255, 255
+                      if (61 <= x <= 71 and 90 <= y <= 114) or (64 <= x <= 68 and 114 <= y <= 130) or (58 <= x <= 74 and 128 <= y <= 132): r, g, b = 11, 11, 13
                       raw.extend((r, g, b, a))
-              def chunk(tag, data):
-                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
-              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
-              open(path, "wb").write(png)
-
-          base_png = "src/app/src/main/res/mipmap-xxhdpi/ic_launcher.png"
-          make_png(base_png)
+              def ch(t, d): return struct.pack("!I", len(d)) + t + d + struct.pack("!I", zlib.crc32(t + d) & 0xffffffff)
+              open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)) + ch(b"IDAT", zlib.compress(bytes(raw), 9)) + ch(b"IEND", b""))
+          base = "src/app/src/main/res/mipmap-xxhdpi/ic_launcher.png"
+          make_png(base)
           for d in ["mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"]:
-              if d != "xxhdpi":
-                  shutil.copy(base_png, f"src/app/src/main/res/mipmap-{d}/ic_launcher.png")
-              shutil.copy(base_png, f"src/app/src/main/res/mipmap-{d}/ic_launcher_round.png")
-
-          for p in glob.glob("src/app/src/main/**/*.xml", recursive=True):
-              s = open(p, encoding="utf-8").read()
-              s = re.sub(r'(<string name="app_name">)[^<]+(</string>)', r'\g<1>AnNote\g<2>', s)
-              s = re.sub(r'android:label="[^"]+"', 'android:label="AnNote"', s)
-              if "AndroidManifest.xml" in p:
-                  s = re.sub(r'\s*android:icon="[^"]+"', '', s)
-                  s = re.sub(r'\s*android:roundIcon="[^"]+"', '', s)
-                  s = s.replace('<application', '<application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"')
-              open(p, "w", encoding="utf-8").write(s)
-
-          eula_on_resume = (
-              '\n        try {\n'
-              '            if (!isFinishing && !getSharedPreferences("annote_prefs", MODE_PRIVATE).getBoolean("eula_v14", false)) {\n'
-              '                getSharedPreferences("annote_prefs", MODE_PRIVATE).edit().putBoolean("eula_v14", true).apply()\n'
-              '                android.app.AlertDialog.Builder(this)\n'
-              '                    .setTitle("AnNote • Правовая информация")\n'
-              '                    .setMessage("Условия использования и отказ от гарантий\\n\\nПрограммное обеспечение «AnNote» предоставляется на условиях «КАК ЕСТЬ» («AS IS»), без каких-либо явных или подразумеваемых гарантий. Пользователь принимает на себя все риски, связанные с установкой, использованием и производительностью приложения. Правообладатель ни при каких обстоятельствах не несёт ответственности за любые прямые или косвенные убытки и потерю данных.\\n\\n© 2026 Andrey Kozlov. Все права защищены.\\nПочта автора: andruhapes@gmail.com")\n'
-              '                    .setNeutralButton("Написать автору") { _, _ ->\n'
-              '                        try { startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:andruhapes@gmail.com"))) } catch (_: Exception) {}\n'
-              '                    }\n'
-              '                    .setPositiveButton("Принять и продолжить", null)\n'
-              '                    .show()\n'
-              '            }\n'
-              '        } catch (_: Exception) {}\n'
-          )
-
-          for p in glob.glob("src/app/src/main/**/*.kt", recursive=True):
-              s = open(p, encoding="utf-8").read()
-              for old in ["OfflineRuDictaphone", "KTM Dictaphone", "Оффлайн Диктофон", "Диктофон"]:
-                  s = s.replace(old, "AnNote")
-              s = re.sub(
-                  r'(?<!ContextCompat\.)registerReceiver\(([^,]+),\s*([^)]+)\)',
-                  r'if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(\1, \2, RECEIVER_NOT_EXPORTED) else registerReceiver(\1, \2)',
-                  s
-              )
-              if "class MainActivity" in s and "eula_v14" not in s:
-                  if "override fun onResume()" in s:
-                      s = re.sub(r'(super\.onResume\(\))', lambda m: m.group(1) + eula_on_resume, s, count=1)
-                  else:
-                      s = re.sub(r'(super\.onCreate\([^)]*\))', lambda m: m.group(1) + eula_on_resume, s, count=1)
-              open(p, "w", encoding="utf-8").write(s)
+              if d != "xxhdpi": shutil.copy(base, f"src/app/src/main/res/mipmap-{d}/ic_launcher.png")
+              shutil.copy(base, f"src/app/src/main/res/mipmap-{d}/ic_launcher_round.png")
           PY
+
+          cat << 'EOF' > src/app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+              <application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="AnNote" android:largeHeap="true" android:supportsRtl="true" android:theme="@style/Theme.Material3.Dark.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+                  <service android:name=".DictaphoneService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone"/>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/ModelManager.kt
+          package com.annote.dictaphone
+          import android.content.Context; import android.net.Uri; import kotlinx.coroutines.*; import org.vosk.Model; import java.io.*; import java.net.*; import java.util.zip.ZipInputStream
+          object ModelManager {
+              const val URL_SMALL = "https://huggingface.co"
+              const val URL_SMALL_ALT = "https://huggingface.co"
+              const val URL_LARGE = "https://alphacephei.com"
+              @Volatile private var cached: Model? = null
+              fun dir(c: Context) = File(c.filesDir, "vosk_ru_active")
+              fun ready(c: Context) = dir(c).let { it.exists() && File(it, "am").exists() && File(it, "conf").exists() }
+              suspend fun load(c: Context): Model? = withContext(Dispatchers.IO) { cached ?: if (ready(c)) Model(dir(c).absolutePath).also { cached = it } else null }
+              suspend fun download(c: Context, urls: List<String>, onProg: (String) -> Unit): Result<Unit> = withContext(Dispatchers.IO) {
+                        cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/RussianPunctuator.kt
+          package com.annote.dictaphone
+          object RussianPunctuator {
+              private val qw = setOf("кто","что","где","когда","почему","зачем","как","какой","какая","какое","какие","сколько","куда","откуда","чей","чья")
+              private val cm = listOf("потому что","так как","несмотря на то что","для того чтобы","а","но","однако","что","чтобы","который","которая","которое","которые","если","когда","хотя","ведь","зато")
+              fun format(raw: String): String {
+                  var t = raw.trim(); if (t.isEmpty()) return ""
+                  t = t.replace(Regex("\\s+точка\\b", RegexOption.IGNORE_CASE), ".").replace(Regex("\\s+запятая\\b", RegexOption.IGNORE_CASE), ",").replace(Regex("\\s+вопросительный знак\\b", RegexOption.IGNORE_CASE), "?").replace(Regex("\\s+восклицательный знак\\b", RegexOption.IGNORE_CASE), "!").replace(Regex("\\s+тире\\b", RegexOption.IGNORE_CASE), " —").replace(Regex("\\s+(новая строка|абзац)\\b", RegexOption.IGNORE_CASE), "\n")
+                  for (c in cm) t = t.replace(Regex("(?<=[^,\\n])\\s+($c)\\b", RegexOption.IGNORE_CASE), ", $1")
+                  val isQ = t.substringBefore(" ").lowercase().trim(',','.','!','?') in qw || Regex("\\bли\\b", RegexOption.IGNORE_CASE).containsMatchIn(t)
+                  t = t.replaceFirstChar { it.uppercaseChar() }
+                  if (t.last() !in setOf('.','!','?','\n')) t += if (isQ) "?" else "."
+                  return t
+              }
+          }
+          EOF
+
+          cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/DictaphoneService.kt
+          package com.annote.dictaphone
+          import android.app.*; import android.content.Intent; import android.content.pm.ServiceInfo; import android.media.*; import android.os.*; import androidx.core.app.NotificationCompat; import kotlinx.coroutines.*; import org.json.JSONObject; import org.vosk.Recognizer; import java.io.*; import java.text.SimpleDateFormat; import java.util.*
+          class DictaphoneService : Service() {
+              companion object { const val ACT_START = "START"; const val ACT_STOP = "STOP"; const val UPD = "com.annote.dictaphone.UPD"; const val E_TXT = "t"; const val E_PART = "p"; const val E_REC = "r"; const val E_SEC = "s" }
+              private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO); private var job: Job? = null; private var rec = false; private val sb = StringBuilder()
+              override fun onBind(i: Intent?): IBinder? = null
+              override fun onStartCommand(i: Intent?, f: Int, id: Int): Int { if (i?.action == ACT_START && !rec) startRec() else if (i?.action == ACT_STOP) stopRec(); return START_NOT_STICKY }
+              private fun startRec() {
+                  if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("annote", "AnNote", NotificationManager.IMPORTANCE_LOW))
+                  val pi = PendingIntent.getService(this, 1, Intent(this, DictaphoneService::class.java).apply { action = ACT_STOP }, PendingIntent.FLAG_IMMUTABLE)
+                  val n = NotificationCompat.Builder(this, "annote").setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("AnNote — Запись").setContentText("Автономная транскрипция").setOngoing(true).addAction(android.R.drawable.ic_media_pause, "Стоп", pi).build()
+                  if (Build.VERSION.SDK_INT >= 29) startForeground(101, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(101, n)
+                  rec = true; sb.clear()
+                  job = scope.launch {
+                      val m = ModelManager.load(applicationContext) ?: run { stopRec(); return@launch }
+                      val sr = 16000; val mb = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                      val ar = AudioRecord(MediaRecorder.AudioSource.MIC, sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, mb * 2)
+                      val rz = Recognizer(m, sr.toFloat()); val dir = File(filesDir, "records").apply { mkdirs() }
+                      val st = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault()).format(Date())
+                      val raf = RandomAccessFile(File(dir, "rec_$st.wav"), "rw").apply { write(ByteArray(44)) }
+                      var bytes = 0L; val t0 = System.currentTimeMillis(); val buf = ByteArray(4096); ar.startRecording()
+                      try {
+                          while (rec && isActive) {
+                              val r = ar.read(buf, 0, buf.size)
+                              if (r > 0) {
+                                  raf.write(buf, 0, r); bytes += r
+                                  if (rz.acceptWaveForm(buf, r)) { JSONObject(rz.result).optString("text", "").takeIf { it.isNotBlank() }?.let { if (sb.isNotEmpty()) sb.append(" "); sb.append(RussianPunctuator.format(it)) }; send(sb.toString(), "", true, (System.currentTimeMillis() - t0) / 1000) }
+                                  else send(sb.toString(), JSONObject(rz.partialResult).optString("partial", ""), true, (System.currentTimeMillis() - t0) / 1000)
+                              }
+                          }
+                          JSONObject(rz.finalResult).optString("text", "").takeIf { it.isNotBlank() }?.let { if (sb.isNotEmpty()) sb.append(" "); sb.append(RussianPunctuator.format(it)) }
+                      } finally {
+                          ar.stop(); ar.release(); rz.close()
+                          raf.seek(0); raf.writeBytes("RIFF"); raf.writeInt(Integer.reverseBytes((bytes + 36).toInt())); raf.writeBytes("WAVEfmt "); raf.writeInt(Integer.reverseBytes(16)); raf.writeShort(java.lang.Short.reverseBytes(1).toInt()); raf.writeShort(java.lang.Short.reverseBytes(1).toInt()); raf.writeInt(Integer.reverseBytes(sr)); raf.writeInt(Integer.reverseBytes(sr * 2)); raf.writeShort(java.lang.Short.reverseBytes(2).toInt()); raf.writeShort(java.lang.Short.reverseBytes(16).toInt()); raf.writeBytes("data"); raf.writeInt(Integer.reverseBytes(bytes.toInt())); raf.close()
+                          File(dir, "rec_$st.txt").writeText(sb.toString()); send(sb.toString(), "", false, 0)
+                      }
+                  }
+              }
+              private fun stopRec() { rec = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+              private fun send(t: String, p: String, r: Boolean, s: Long) = sendBroadcast(Intent(UPD).apply { setPackage(packageName); putExtra(E_TXT, t); putExtra(E_PART, p); putExtra(E_REC, r); putExtra(E_SEC, s) })
+              override fun onDestroy() { rec = false; scope.cancel(); super.onDestroy() }
+          }
+          EOF
+                    cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/MainActivity.kt
+          package com.annote.dictaphone
+          import android.Manifest; import android.app.AlertDialog; import android.content.*; import android.content.pm.PackageManager; import android.graphics.*; import android.graphics.drawable.GradientDrawable; import android.media.*; import android.net.Uri; import android.os.*; import android.text.*; import android.view.*; import android.widget.*; import androidx.activity.result.contract.ActivityResultContracts; import androidx.appcompat.app.AppCompatActivity; import androidx.core.content.ContextCompat; import androidx.lifecycle.lifecycleScope; import kotlinx.coroutines.launch; import java.io.File; import java.util.zip.*
+          class MainActivity : AppCompatActivity() {
+              private val cBg = Color.parseColor("#0B0B0D"); private val cCard = Color.parseColor("#16161A"); private val cIn = Color.parseColor("#1F1F24"); private val cOrg = Color.parseColor("#FF6600"); private val cTxt = Color.WHITE; private val cSub = Color.parseColor("#9A9AA2")
+              private lateinit var tvSt: TextView; private lateinit var tvTm: TextView; private lateinit var tvPt: TextView; private lateinit var b022: Button; private lateinit var b042: Button; private lateinit var bDl: Button; private lateinit var bZip: Button; private lateinit var bRec: Button; private lateinit var bSpd: Button; private lateinit var etTr: EditText; private lateinit var etSr: EditText; private lateinit var llRecs: LinearLayout
+              private var large = false; private var recording = false; private var selName: String? = null; private var mp: MediaPlayer? = null; private val spds = listOf(1.0f, 1.25f, 1.5f, 2.0f, 0.75f); private var spdIdx = 0
+
+              private val pickZip = registerForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) lifecycleScope.launch { setEn(false); ModelManager.importZip(this@MainActivity, u) { runOnUiThread { tvSt.text = it } }.onSuccess { tvSt.text = "Модель готова"; updUi() }.onFailure { tvSt.text = "Ошибка: ${it.message}" }; setEn(true) } }
+              private val expTxt = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { u -> if (u != null) { contentResolver.openOutputStream(u)?.use { it.write(etTr.text.toString().toByteArray()) }; toast("Сохранено .TXT") } }
+              private val expWav = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { u -> val f = File(filesDir, "records/$selName.wav"); if (u != null && f.exists()) { contentResolver.openOutputStream(u)?.use { o -> f.inputStream().use { it.copyTo(o) } }; toast("Сохранено .WAV") } }
+              private val expAll = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { u -> val f = File(filesDir, "records/$selName.wav"); if (u != null) { contentResolver.openOutputStream(u)?.use { o -> ZipOutputStream(o).use { z -> z.putNextEntry(ZipEntry("${selName ?: "AnNote"}.txt")); z.write(etTr.text.toString().toByteArray()); z.closeEntry(); if (f.exists()) { z.putNextEntry(ZipEntry("${selName}.wav")); f.inputStream().use { it.copyTo(z) }; z.closeEntry() } } }; toast("Сохранено .ZIP") } }
+              private val reqPerm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) toggleRec() }
+              private val rcv = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { if (i?.action != DictaphoneService.UPD) return; etTr.setText(i.getStringExtra(DictaphoneService.E_TXT) ?: ""); etTr.setSelection(etTr.text.length); val p = i.getStringExtra(DictaphoneService.E_PART) ?: ""; tvPt.text = if (p.isNotBlank()) "… $p" else ""; recording = i.getBooleanExtra(DictaphoneService.E_REC, false); val s = i.getLongExtra(DictaphoneService.E_SEC, 0); tvTm.text = String.format("%02d:%02d", s / 60, s % 60); bRec.text = if (recording) "■  Остановить запись" else "●  Начать запись"; if (!recording) loadList() } }
+
+              override fun onCreate(b: Bundle?) {
+                  super.onCreate(b); window.statusBarColor = cBg; window.navigationBarColor = cBg; setContentView(buildUi()); updModelBtn(); updUi(); loadList()
+                  window.decorView.post { if (!isFinishing && !getSharedPreferences("annote", MODE_PRIVATE).getBoolean("ok14", false)) legalDlg(true) }
+              }
+              override fun onResume() { super.onResume(); val f = IntentFilter(DictaphoneService.UPD); if (Build.VERSION.SDK_INT >= 33) registerReceiver(rcv, f, RECEIVER_NOT_EXPORTED) else registerReceiver(rcv, f) }
+              override fun onPause() { super.onPause(); try { unregisterReceiver(rcv) } catch (_: Exception) {} }
+
+              private fun legalDlg(mand: Boolean) {
+                  try {
+                      val msg = "Условия использования и отказ от гарантий\n\nПрограммное обеспечение «AnNote» предоставляется на условиях «КАК ЕСТЬ» («AS IS»), без каких-либо явных или подразумеваемых гарантий, включая гарантии работоспособности и точности распознавания речи. Пользователь принимает на себя все риски, связанные с установкой и использованием приложения. Правообладатель не несёт ответственности за любые убытки или потерю данных.\n\n© 2026 Andrey Kozlov. Все права защищены.\nОбратная связь: andruhapes@gmail.com"
+                      val dlg = AlertDialog.Builder(this).setTitle("AnNote • Правовая информация").setMessage(msg).setCancelable(!mand).setNeutralButton("Написать автору") { _, _ -> try { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:andruhapes@gmail.com"))) } catch (_: Exception) {} }
+                      if (mand) dlg.setPositiveButton("Принять и продолжить") { _, _ -> getSharedPreferences("annote", MODE_PRIVATE).edit().putBoolean("ok14", true).apply() }.setNegativeButton("Выйти") { _, _ -> finish() } else dlg.setPositiveButton("Закрыть", null)
+                      dlg.show()
+                  } catch (_: Exception) {}
+              }
+
+              private fun buildUi(): View {
+                  val sc = ScrollView(this).apply { setBackgroundColor(cBg); fitsSystemWindows = true }
+                  val rt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(24)) }
+                  val hd = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                  val tc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+                  tc.addView(TextView(this).apply { text = "AnNote"; textSize = 28f; setTypeface(null, Typeface.BOLD); setTextColor(cTxt) })
+                  tc.addView(TextView(this).apply { text = "Автономная транскрипция • Android 15"; textSize = 13f; setTextColor(cOrg) })
+                  hd.addView(tc); hd.addView(pill("ⓘ О программе", cCard, cTxt) { legalDlg(false) }); rt.addView(hd); rt.addView(sp(14))
+
+                  val mc = card(); tvSt = TextView(this).apply { textSize = 14f; setTextColor(cTxt) }
+                  val sr = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  b022 = pill("Быстрая 0.22 (45 МБ)", cOrg, cTxt) { large = false; updModelBtn() }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+                  b042 = pill("Точная 0.42 (1.8 ГБ)", cIn, cTxt) { large = true; updModelBtn() }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) } }
+                  sr.addView(b022); sr.addView(b042)
+                  bDl = pill("Скачать модель", cOrg, cTxt) { lifecycleScope.launch { setEn(false); val u = if (large) listOf(ModelManager.URL_LARGE) else listOf(ModelManager.URL_SMALL, ModelManager.URL_SMALL_ALT); ModelManager.download(this@MainActivity, u) { runOnUiThread { tvSt.text = it } }.onSuccess { tvSt.text = "Модель готова"; updUi() }.onFailure { tvSt.text = "Сбой сети: ${it.message}. Выберите ZIP ниже." }; setEn(true) } }
+                  bZip = pill("Выбрать ZIP модели с телефона", cIn, cTxt) { pickZip.launch(arrayOf("application/zip", "*/*")) }
+                  mc.addView(tvSt); mc.addView(sp(10)); mc.addView(sr); mc.addView(sp(8)); mc.addView(bDl); mc.addView(sp(8)); mc.addView(bZip); rt.addView(mc); rt.addView(sp(12))
+
+                  val rc = card(); tvTm = TextView(this).apply { text = "00:00"; textSize = 36f; setTypeface(null, Typeface.BOLD); setTextColor(cTxt); gravity = Gravity.CENTER }
+                  tvPt = TextView(this).apply { textSize = 13f; setTextColor(cOrg); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(10)) }
+                  bRec = pill("●  Начать запись", cOrg, cTxt) { checkPerm() }
+                  rc.addView(tvTm); rc.addView(tvPt); rc.addView(bRec); rt.addView(rc); rt.addView(sp(12))
+
+                  val tx = card()
+                  etTr = EditText(this).apply { hint = "Здесь появится расшифровка речи..."; setHintTextColor(cSub); setTextColor(cTxt); textSize = 16f; minLines = 5; gravity = Gravity.TOP or Gravity.START; background = box(cIn, 14); setPadding(dp(14), dp(12), dp(14), dp(12)) }
+                  tx.addView(etTr); tx.addView(sp(10))
+                  val pr = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  pr.addView(pill("▶ Слушать", cIn, cTxt) { play() }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+                  bSpd = pill("1.0x", cIn, cOrg) { spdIdx = (spdIdx + 1) % spds.size; bSpd.text = "${spds[spdIdx]}x"; if (mp?.isPlaying == true) mp?.playbackParams = PlaybackParams().setSpeed(spds[spdIdx]) }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 0.6f).apply { marginStart = dp(8) } }
+                  pr.addView(bSpd)
+                                    pr.addView(pill("Сохранить", cIn, cTxt) { selName?.let { File(filesDir, "records/$it.txt").writeText(etTr.text.toString()); loadList(); toast("Сохранено") } }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) } })
+                  tx.addView(pr); tx.addView(sp(8))
+
+                  val er = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  er.addView(pill(".TXT", cIn, cTxt) { expTxt.launch("${selName ?: "AnNote"}.txt") }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+                  er.addView(pill(".WAV", cIn, cTxt) { expWav.launch("${selName ?: "AnNote"}.wav") }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) } })
+                  er.addView(pill("ZIP (Всё)", cOrg, cTxt) { expAll.launch("${selName ?: "AnNote"}.zip") }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1.2f).apply { marginStart = dp(6) } })
+                  tx.addView(er); rt.addView(tx); rt.addView(sp(12))
+
+                  val hc = card()
+                  etSr = EditText(this).apply { hint = "Поиск по записям..."; setHintTextColor(cSub); setTextColor(cTxt); textSize = 14f; background = box(cIn, 12); setPadding(dp(12), dp(10), dp(12), dp(10)); addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable?) = loadList(); override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}; override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {} }) }
+                  llRecs = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, 0) }
+                  hc.addView(etSr); hc.addView(llRecs); rt.addView(hc); rt.addView(sp(16))
+
+                  rt.addView(TextView(this).apply { text = "© 2026 Andrey Kozlov. Все права защищены.\nandruhapes@gmail.com"; textSize = 12f; setTextColor(cSub); gravity = Gravity.CENTER; setOnClickListener { try { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:andruhapes@gmail.com"))) } catch (_: Exception) {} } })
+                  sc.addView(rt); return sc
+              }
+                            private fun updModelBtn() { b022.background = box(if (!large) cOrg else cIn, 20); b042.background = box(if (large) cOrg else cIn, 20); bDl.text = if (large) "Скачать модель 0.42 (~1.8 ГБ)" else "Скачать модель 0.22 (Hugging Face, 45 МБ)" }
+              private fun updUi() { val ok = ModelManager.ready(this); bRec.isEnabled = ok; bRec.alpha = if (ok) 1f else 0.45f; tvSt.text = if (ok) "● Модель активна (оффлайн готов)" else "Модель не установлена:"; tvSt.setTextColor(if (ok) Color.parseColor("#34C759") else cTxt) }
+              private fun setEn(e: Boolean) { bDl.isEnabled = e; bZip.isEnabled = e }
+              private fun checkPerm() { val p = mutableListOf(Manifest.permission.RECORD_AUDIO); if (Build.VERSION.SDK_INT >= 33) p.add(Manifest.permission.POST_NOTIFICATIONS); if (p.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) toggleRec() else reqPerm.launch(p.toTypedArray()) }
+              private fun toggleRec() = ContextCompat.startForegroundService(this, Intent(this, DictaphoneService::class.java).apply { action = if (recording) DictaphoneService.ACT_STOP else DictaphoneService.ACT_START })
+              private fun loadList() {
+                  llRecs.removeAllViews(); val q = etSr.text.toString().trim().lowercase(); val d = File(filesDir, "records")
+                  d.listFiles { f -> f.extension == "wav" }?.sortedByDescending { it.lastModified() }?.forEach { w ->
+                      val nm = w.nameWithoutExtension; val tf = File(d, "$nm.txt"); val ct = if (tf.exists()) tf.readText() else ""
+                      if (q.isNotEmpty() && !nm.lowercase().contains(q) && !ct.lowercase().contains(q)) return@forEach
+                      if (selName == null) selName = nm
+                      val rw = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = box(cIn, 12); setPadding(dp(12), dp(8), dp(8), dp(8)) }
+                      rw.addView(TextView(this).apply { text = "$nm\n${ct.take(60)}"; setTextColor(cTxt); textSize = 13f; layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { selName = nm; etTr.setText(ct) } })
+                      rw.addView(Button(this).apply { text = "✕"; setTextColor(cOrg); setBackgroundColor(Color.TRANSPARENT); layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)); setOnClickListener { AlertDialog.Builder(this@MainActivity).setTitle("Удалить?").setMessage(nm).setPositiveButton("Да") { _, _ -> w.delete(); tf.delete(); if (selName == nm) selName = null; loadList() }.setNegativeButton("Нет", null).show() } })
+                      llRecs.addView(rw); llRecs.addView(sp(6))
+                  }
+              }
+              private fun play() { val f = File(filesDir, "records/${selName ?: return}.wav"); if (!f.exists()) return; mp?.release(); mp = MediaPlayer().apply { setDataSource(f.absolutePath); prepare(); playbackParams = PlaybackParams().setSpeed(spds[spdIdx]); start() } }
+              private fun card() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = box(cCard, 20); setPadding(dp(16), dp(14), dp(16), dp(14)) }
+              private fun pill(t: String, bg: Int, fg: Int, onClick: () -> Unit) = Button(this).apply { text = t; isAllCaps = false; setTextColor(fg); textSize = 13f; setTypeface(null, Typeface.BOLD); background = box(bg, 22); setPadding(dp(12), dp(10), dp(12), dp(10)); setOnClickListener { onClick() } }
+              private fun box(c: Int, r: Int) = GradientDrawable().apply { setColor(c); cornerRadius = dp(r).toFloat() }
+              private fun sp(h: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(h)) }
+              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+              private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_SHORT).show()
+          }
+          EOF
 
           cd src && zip -r ../AnNote-android15-v14.zip .
 
@@ -154,4 +324,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: AnNote-android15-v14, path: AnNote-android15-v14.zip }
       - uses: actions/upload-artifact@v4
-      
+        with: { name: AnNote-v14-debug, path: src/app/build/outputs/apk/debug/app-debug.apk }
+        
