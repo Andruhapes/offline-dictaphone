@@ -782,7 +782,38 @@ jobs:
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) perms.add(Manifest.permission.POST_NOTIFICATIONS)
                   if (perms.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) toggleRecording() else permLauncher.launch(perms.toTypedArray())
               }
+          EOF
 
+      - name: Package AnNote-android15-v14.zip
+        run: |
+          cd src
+          zip -r ../AnNote-android15-v14.zip .
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Debug APK
+        working-directory: ./src
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload ZIP Archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnNote-android15-v14
+          path: AnNote-android15-v14.zip
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnNote-v14-debug
+          path: src/app/build/outputs/apk/debug/app-debug.apk
+          
 
               
 
