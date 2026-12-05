@@ -236,4 +236,200 @@ jobs:
 
               @Volatile
               private var cachedModel: Model? = null
+                            fun getModelDir(context: Context): File = File(context.filesDir, MODEL_DIR_NAME)
+
+              fun isModelReady(context: Context): Boolean {
+                  val dir = getModelDir(context)
+                  return dir.exists() && File(dir, "am").exists() && File(dir, "conf").exists()
+              }
+
+              suspend fun getOrLoadModel(context: Context): Model? = withContext(Dispatchers.IO) {
+                  cachedModel?.let { return@withContext it }
+                  if (!isModelReady(context)) return@withContext null
+                  val model = Model(getModelDir(context).absolutePath)
+                  cachedModel = model
+                  model
+              }
+
+              suspend fun downloadModel(
+                  context: Context,
+                  urls: List<String>,
+                  onProgress: (Int, String) -> Unit
+              ): Result<Unit> = withContext(Dispatchers.IO) {
+                  val tempZip = File(context.filesDir, "temp_model.zip")
+                  var lastError: Exception? = null
+
+                  for (rawUrl in urls) {
+                      try {
+                          onProgress(0, "Подключение к серверу...")
+                          downloadWithRedirects(rawUrl, tempZip) { pct, mb ->
+                              onProgress(pct, "Загрузка: $mb МБ ($pct%)")
+                          }
+                          onProgress(95, "Распаковка модели...")
+                          unpackZipStream(tempZip.inputStream(), getModelDir(context))
+                          tempZip.delete()
+                          cachedModel = null
+                          onProgress(100, "Модель готова")
+                          return@withContext Result.success(Unit)
+                      } catch (e: Exception) {
+                          lastError = e
+                          tempZip.delete()
+                      }
+                  }
+                  Result.failure(lastError ?: IllegalStateException("Не удалось скачать модель"))
+              }
+
+              suspend fun importFromUri(
+                  context: Context,
+                  uri: Uri,
+                  onProgress: (String) -> Unit
+              ): Result<Unit> = withContext(Dispatchers.IO) {
+                  try {
+                      onProgress("Распаковка выбранного ZIP-архива...")
+                      val input = context.contentResolver.openInputStream(uri)
+                          ?: return@withContext Result.failure(IllegalArgumentException("Не удалось открыть файл"))
+                      unpackZipStream(input, getModelDir(context))
+                      cachedModel = null
+                      Result.success(Unit)
+                  } catch (e: Exception) {
+                      Result.failure(e)
+                  }
+              }
+
+              private fun downloadWithRedirects(startUrl: String, dest: File, onChunk: (Int, Long) -> Unit) {
+                  var currentUrl = startUrl
+                  var redirects = 0
+                  while (redirects < 6) {
+                      val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                          instanceFollowRedirects = false
+                          connectTimeout = 20000
+                          readTimeout = 30000
+                          setRequestProperty("User-Agent", "Mozilla/5.0 (Android 15)")
+                      }
+                      val code = conn.responseCode
+                      if (code in 301..308) {
+                          currentUrl = conn.getHeaderField("Location")
+                          conn.disconnect()
+                          redirects++
+                          continue
+                      }
+                      if (code !in 200..299) {
+                          conn.disconnect()
+                          throw IllegalStateException("HTTP $code")
+                      }
+                      val total = conn.contentLengthLong
+                      var downloaded = 0L
+                      conn.inputStream.use { input ->
+                          FileOutputStream(dest).use { out ->
+                              val buf = ByteArray(16384)
+                              while (true) {
+                                  val read = input.read(buf)
+                                  if (read == -1) break
+                                  out.write(buf, 0, read)
+                                  downloaded += read
+                                  val pct = if (total > 0) ((downloaded * 90) / total).toInt() else 10
+                                  onChunk(pct, downloaded / (1024 * 1024))
+                              }
+                          }
+                      }
+                      conn.disconnect()
+                      return
+                  }
+                  throw IllegalStateException("Слишком много редиректов")
+              }
+
+              private fun unpackZipStream(rawStream: InputStream, targetDir: File) {
+                  val staging = File(targetDir.parentFile, "staging_unpack").apply {
+                      deleteRecursively()
+                      mkdirs()
+                  }
+                  ZipInputStream(BufferedInputStream(rawStream)).use { zis ->
+                      var entry = zis.nextEntry
+                      while (entry != null) {
+                          val outFile = File(staging, entry.name)
+                          if (!outFile.canonicalPath.startsWith(staging.canonicalPath)) throw SecurityException("Invalid zip entry")
+                          if (entry.isDirectory) outFile.mkdirs() else {
+                              outFile.parentFile?.mkdirs()
+                              FileOutputStream(outFile).use { zis.copyTo(it) }
+                          }
+                          zis.closeEntry()
+                          entry = zis.nextEntry
+                      }
+                  }
+                  val detectedRoot = findModelRoot(staging) ?: throw IllegalStateException("Внутри ZIP не найдены папки модели Vosk (am/conf)")
+                  targetDir.deleteRecursively()
+                  detectedRoot.copyRecursively(targetDir, overwrite = true)
+                  staging.deleteRecursively()
+              }
+
+              private fun findModelRoot(dir: File): File? {
+                  if (File(dir, "am").exists() && File(dir, "conf").exists()) return dir
+                  dir.listFiles()?.filter { it.isDirectory }?.forEach { sub -> findModelRoot(sub)?.let { return it } }
+                  return null
+              }
+          }
+          EOF
+
+          cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/RussianPunctuator.kt
+          package com.annote.dictaphone
+
+          object RussianPunctuator {
+              private val questionStarters = setOf("кто", "что", "где", "когда", "почему", "зачем", "как", "какой", "какая", "какое", "какие", "сколько", "куда", "откуда", "чей", "чья")
+              private val commaBefore = listOf("потому что", "так как", "несмотря на то что", "для того чтобы", "а", "но", "однако", "что", "чтобы", "который", "которая", "которое", "которые", "если", "когда", "хотя", "ведь", "зато")
+
+              fun format(raw: String): String {
+                  var text = raw.trim()
+                  if (text.isEmpty()) return ""
+                  text = text
+                      .replace(Regex("\\s+точка\\b", RegexOption.IGNORE_CASE), ".")
+                      .replace(Regex("\\s+запятая\\b", RegexOption.IGNORE_CASE), ",")
+                      .replace(Regex("\\s+вопросительный знак\\b", RegexOption.IGNORE_CASE), "?")
+                      .replace(Regex("\\s+восклицательный знак\\b", RegexOption.IGNORE_CASE), "!")
+                      .replace(Regex("\\s+тире\\b", RegexOption.IGNORE_CASE), " —")
+                      .replace(Regex("\\s+(новая строка|абзац)\\b", RegexOption.IGNORE_CASE), "\n")
+                  for (conj in commaBefore) {
+                      text = text.replace(Regex("(?<=[^,\\n])\\s+($conj)\\b", RegexOption.IGNORE_CASE), ", $1")
+                  }
+                  val firstWord = text.substringBefore(" ").lowercase().trim(',', '.', '!', '?')
+                  val isQuestion = firstWord in questionStarters || Regex("\\bли\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)
+                  text = text.replaceFirstChar { it.uppercaseChar() }
+                  if (text.last() !in setOf('.', '!', '?', '\n')) text += if (isQuestion) "?" else "."
+                  return text
+              }
+          }
+          EOF
+
+          cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/DictaphoneService.kt
+          package com.annote.dictaphone
+
+          import android.app.*
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.media.*
+          import android.os.Build
+          import android.os.IBinder
+          import androidx.core.app.NotificationCompat
+          import kotlinx.coroutines.*
+          import org.json.JSONObject
+          import org.vosk.Recognizer
+          import java.io.File
+          import java.io.RandomAccessFile
+          import java.text.SimpleDateFormat
+          import java.util.*
+
+          class DictaphoneService : Service() {
+              companion object {
+                  const val ACTION_START = "ACTION_START"
+                  const val ACTION_STOP = "ACTION_STOP"
+                  const val BROADCAST_UPDATE = "com.annote.dictaphone.UPDATE"
+                  const val EXTRA_TEXT = "text"
+                  const val EXTRA_PARTIAL = "partial"
+                  const val EXTRA_RECORDING = "recording"
+                  const val EXTRA_SECONDS = "seconds"
+                  private const val CHANNEL_ID = "annote_rec_channel"
+              }
+
+              private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+              private var job: Job? = null
+              
 
