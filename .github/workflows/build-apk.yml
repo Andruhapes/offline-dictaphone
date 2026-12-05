@@ -298,7 +298,7 @@ jobs:
                       .replace(Regex("\\s+тире\\b", RegexOption.IGNORE_CASE), " —")
                       .replace(Regex("\\s+(новая строка|абзац)\\b", RegexOption.IGNORE_CASE), "\n")
                       - name: Step 3 - DictaphoneService
-        run: |
+                            run: |
           cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/DictaphoneService.kt
           package com.annote.dictaphone
 
