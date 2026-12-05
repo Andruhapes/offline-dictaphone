@@ -431,5 +431,358 @@ jobs:
 
               private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
               private var job: Job? = null
+                            private var isRecording = false
+              private val confirmedText = StringBuilder()
+
+              override fun onBind(intent: Intent?): IBinder? = null
+
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  when (intent?.action) {
+                      ACTION_START -> if (!isRecording) startCapture()
+                      ACTION_STOP -> stopCapture()
+                  }
+                  return START_NOT_STICKY
+              }
+
+              private fun startCapture() {
+                  createChannel()
+                  val stopIntent = PendingIntent.getService(this, 1, Intent(this, DictaphoneService::class.java).apply { action = ACTION_STOP }, PendingIntent.FLAG_IMMUTABLE)
+                  val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+                      .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                      .setContentTitle("AnNote — Идёт запись")
+                      .setContentText("Автономная транскрипция русской речи")
+                      .setOngoing(true)
+                      .addAction(android.R.drawable.ic_media_pause, "Стоп", stopIntent)
+                      .build()
+
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      startForeground(101, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                  } else startForeground(101, notification)
+
+                  isRecording = true
+                  confirmedText.clear()
+
+                  job = scope.launch {
+                      val model = ModelManager.getOrLoadModel(applicationContext) ?: run { stopCapture(); return@launch }
+                      val sampleRate = 16000
+                      val minBuf = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                      val recorder = AudioRecord(MediaRecorder.AudioSource.MIC, sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 2)
+                      val recognizer = Recognizer(model, sampleRate.toFloat())
+                      val dir = File(filesDir, "records").apply { mkdirs() }
+                      val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault()).format(Date())
+                      val wavFile = File(dir, "rec_$stamp.wav")
+                      val txtFile = File(dir, "rec_$stamp.txt")
+                      val raf = RandomAccessFile(wavFile, "rw").apply { write(ByteArray(44)) }
+                      var totalAudioBytes = 0L
+                      val startTime = System.currentTimeMillis()
+                      val buffer = ByteArray(4096)
+
+                      recorder.startRecording()
+                      try {
+                          while (isRecording && isActive) {
+                              val read = recorder.read(buffer, 0, buffer.size)
+                              if (read > 0) {
+                                  raf.write(buffer, 0, read)
+                                  totalAudioBytes += read
+                                  if (recognizer.acceptWaveForm(buffer, read)) {
+                                      val res = JSONObject(recognizer.result).optString("text", "")
+                                      if (res.isNotBlank()) {
+                                          if (confirmedText.isNotEmpty()) confirmedText.append(" ")
+                                          confirmedText.append(RussianPunctuator.format(res))
+                                      }
+                                      sendUpdate(confirmedText.toString(), "", true, (System.currentTimeMillis() - startTime) / 1000)
+                                  } else {
+                                      val partial = JSONObject(recognizer.partialResult).optString("partial", "")
+                                      sendUpdate(confirmedText.toString(), partial, true, (System.currentTimeMillis() - startTime) / 1000)
+                                  }
+                              }
+                          }
+                          val finalRes = JSONObject(recognizer.finalResult).optString("text", "")
+                          if (finalRes.isNotBlank()) {
+                              if (confirmedText.isNotEmpty()) confirmedText.append(" ")
+                              confirmedText.append(RussianPunctuator.format(finalRes))
+                          }
+                      } finally {
+                          recorder.stop(); recorder.release(); recognizer.close()
+                          writeWavHeader(raf, totalAudioBytes, sampleRate); raf.close()
+                          txtFile.writeText(confirmedText.toString())
+                          sendUpdate(confirmedText.toString(), "", false, 0)
+                      }
+                  }
+              }
+
+              private fun stopCapture() { isRecording = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+
+              private fun sendUpdate(text: String, partial: String, rec: Boolean, sec: Long) {
+                  sendBroadcast(Intent(BROADCAST_UPDATE).apply {
+                      setPackage(packageName)
+                      putExtra(EXTRA_TEXT, text); putExtra(EXTRA_PARTIAL, partial)
+                      putExtra(EXTRA_RECORDING, rec); putExtra(EXTRA_SECONDS, sec)
+                  })
+              }
+
+              private fun writeWavHeader(raf: RandomAccessFile, dataLen: Long, sampleRate: Int) {
+                  val totalLen = dataLen + 36; val byteRate = sampleRate * 2L
+                  raf.seek(0); raf.writeBytes("RIFF"); raf.writeInt(Integer.reverseBytes(totalLen.toInt()))
+                  raf.writeBytes("WAVEfmt "); raf.writeInt(Integer.reverseBytes(16))
+                  raf.writeShort(java.lang.Short.reverseBytes(1).toInt()); raf.writeShort(java.lang.Short.reverseBytes(1).toInt())
+                  raf.writeInt(Integer.reverseBytes(sampleRate)); raf.writeInt(Integer.reverseBytes(byteRate.toInt()))
+                  raf.writeShort(java.lang.Short.reverseBytes(2).toInt()); raf.writeShort(java.lang.Short.reverseBytes(16).toInt())
+                  raf.writeBytes("data"); raf.writeInt(Integer.reverseBytes(dataLen.toInt()))
+              }
+
+              private fun createChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      getSystemService(NotificationManager::class.java).createNotificationChannel(
+                          NotificationChannel(CHANNEL_ID, "Запись AnNote", NotificationManager.IMPORTANCE_LOW)
+                      )
+                  }
+              }
+
+              override fun onDestroy() { isRecording = false; scope.cancel(); super.onDestroy() }
+          }
+          EOF
+                    cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/MainActivity.kt
+          package com.annote.dictaphone
+
+          import android.Manifest
+          import android.app.AlertDialog
+          import android.content.*
+          import android.content.pm.PackageManager
+          import android.graphics.Color
+          import android.graphics.Typeface
+          import android.graphics.drawable.GradientDrawable
+          import android.media.MediaPlayer
+          import android.media.PlaybackParams
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.text.Editable
+          import android.text.TextWatcher
+          import android.view.Gravity
+          import android.view.View
+          import android.widget.*
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.content.ContextCompat
+          import androidx.lifecycle.lifecycleScope
+          import kotlinx.coroutines.launch
+          import java.io.File
+          import java.util.zip.ZipEntry
+          import java.util.zip.ZipOutputStream
+
+          class MainActivity : AppCompatActivity() {
+
+              private val bgMain = Color.parseColor("#0B0B0D")
+              private val bgCard = Color.parseColor("#16161A")
+              private val bgInput = Color.parseColor("#1F1F24")
+              private val ktmOrange = Color.parseColor("#FF6600")
+              private val textPrimary = Color.parseColor("#FFFFFF")
+              private val textSecondary = Color.parseColor("#9A9AA2")
+
+              private lateinit var tvStatus: TextView
+              private lateinit var tvTimer: TextView
+              private lateinit var tvPartial: TextView
+              private lateinit var btnModel022: Button
+              private lateinit var btnModel042: Button
+              private lateinit var btnDownloadModel: Button
+              private lateinit var btnImportZip: Button
+              private lateinit var btnRecord: Button
+              private lateinit var btnPlay: Button
+              private lateinit var btnSpeed: Button
+              private lateinit var etTranscript: EditText
+              private lateinit var etSearch: EditText
+              private lateinit var listRecords: LinearLayout
+
+              private var useLargeModel = false
+              private var isRecording = false
+              private var selectedRecordName: String? = null
+              private var mediaPlayer: MediaPlayer? = null
+              private val speeds = listOf(1.0f, 1.25f, 1.5f, 2.0f, 0.75f)
+              private var speedIndex = 0
+
+              private val zipPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                  if (uri != null) {
+                      lifecycleScope.launch {
+                          setModelButtonsEnabled(false)
+                          val res = ModelManager.importFromUri(this@MainActivity, uri) { msg -> runOnUiThread { tvStatus.text = msg } }
+                          res.onSuccess { tvStatus.text = "Модель успешно распакована и готова к работе"; updateUiState() }
+                             .onFailure { tvStatus.text = "Ошибка импорта: ${it.message}" }
+                          setModelButtonsEnabled(true)
+                      }
+                  }
+              }
+
+              private val exportTxtLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+                  if (uri != null) { contentResolver.openOutputStream(uri)?.use { it.write(etTranscript.text.toString().toByteArray()) }; Toast.makeText(this, "Файл .TXT сохранён", Toast.LENGTH_SHORT).show() }
+              }
+
+              private val exportWavLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("audio/wav")) { uri ->
+                  val name = selectedRecordName ?: return@registerForActivityResult
+                  val wav = File(filesDir, "records/$name.wav")
+                  if (uri != null && wav.exists()) { contentResolver.openOutputStream(uri)?.use { out -> wav.inputStream().use { it.copyTo(out) } }; Toast.makeText(this, "Аудио .WAV сохранено", Toast.LENGTH_SHORT).show() }
+              }
+
+              private val exportZipLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+                  val name = selectedRecordName ?: return@registerForActivityResult
+                  val wav = File(filesDir, "records/$name.wav")
+                  if (uri != null) {
+                      contentResolver.openOutputStream(uri)?.use { rawOut ->
+                          ZipOutputStream(rawOut).use { zos ->
+                              zos.putNextEntry(ZipEntry("$name.txt")); zos.write(etTranscript.text.toString().toByteArray()); zos.closeEntry()
+                              if (wav.exists()) { zos.putNextEntry(ZipEntry("$name.wav")); wav.inputStream().use { it.copyTo(zos) }; zos.closeEntry() }
+                          }
+                      }
+                      Toast.makeText(this, "Архив ZIP сохранён", Toast.LENGTH_SHORT).show()
+                  }
+              }
+
+              private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) toggleRecording()
+              }
+
+              private val receiver = object : BroadcastReceiver() {
+                  override fun onReceive(context: Context?, intent: Intent?) {
+                      if (intent?.action != DictaphoneService.BROADCAST_UPDATE) return
+                      val text = intent.getStringExtra(DictaphoneService.EXTRA_TEXT) ?: ""
+                      val partial = intent.getStringExtra(DictaphoneService.EXTRA_PARTIAL) ?: ""
+                      isRecording = intent.getBooleanExtra(DictaphoneService.EXTRA_RECORDING, false)
+                      val sec = intent.getLongExtra(DictaphoneService.EXTRA_SECONDS, 0)
+                      etTranscript.setText(text); etTranscript.setSelection(etTranscript.text.length)
+                      tvPartial.text = if (partial.isNotBlank()) "… $partial" else ""
+                      tvTimer.text = String.format("%02d:%02d", sec / 60, sec % 60)
+                      btnRecord.text = if (isRecording) "■  Остановить запись" else "●  Начать запись"
+                      if (!isRecording) refreshRecordsList()
+                  }
+              }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.statusBarColor = bgMain; window.navigationBarColor = bgMain
+                  setContentView(buildIosKtmLayout())
+                  updateModelChoiceUi(); updateUiState(); refreshRecordsList(); showEulaIfNeeded()
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  val filter = IntentFilter(DictaphoneService.BROADCAST_UPDATE)
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(receiver, filter, RECEIVER_NOT_EXPORTED) else registerReceiver(receiver, filter)
+              }
+
+              override fun onPause() { super.onPause(); unregisterReceiver(receiver) }
+
+              private fun showEulaIfNeeded() {
+                  val prefs = getSharedPreferences("annote_prefs", MODE_PRIVATE)
+                  if (!prefs.getBoolean("eula_accepted_v14", false)) showLegalDialog(mandatory = true)
+              }
+
+              private fun showLegalDialog(mandatory: Boolean) {
+                  val legalText = "Условия использования и отказ от гарантий\n\nПрограммное обеспечение «AnNote» предоставляется на условиях «КАК ЕСТЬ» («AS IS»), без каких-либо явных или подразумеваемых гарантий. Пользователь принимает на себя все риски, связанные с установкой и использованием приложения. Правообладатель не несёт ответственности за любые убытки или потерю данных.\n\n© 2026 Andrey Kozlov. Все права защищены.\nОбратная связь: andruhapes@gmail.com"
+                  val builder = AlertDialog.Builder(this).setTitle("AnNote • Правовая информация").setMessage(legalText).setCancelable(!mandatory)
+                      .setNeutralButton("Написать автору") { _, _ -> startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:andruhapes@gmail.com"))) }
+                  if (mandatory) {
+                      builder.setPositiveButton("Принять и продолжить") { _, _ -> getSharedPreferences("annote_prefs", MODE_PRIVATE).edit().putBoolean("eula_accepted_v14", true).apply() }
+                      builder.setNegativeButton("Выйти") { _, _ -> finish() }
+                  } else builder.setPositiveButton("Закрыть", null)
+                  builder.show()
+              }
+                            private fun buildIosKtmLayout(): View {
+                  val scroll = ScrollView(this).apply { setBackgroundColor(bgMain); fitsSystemWindows = true }
+                  val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(24)) }
+
+                  val headerRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                  val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
+                  titleCol.addView(TextView(this).apply { text = "AnNote"; textSize = 28f; setTypeface(null, Typeface.BOLD); setTextColor(textPrimary) })
+                  titleCol.addView(TextView(this).apply { text = "Автономная транскрипция • Android 15"; textSize = 13f; setTextColor(ktmOrange) })
+                  headerRow.addView(titleCol)
+                  headerRow.addView(createPillButton("ⓘ О программе", bgCard, textPrimary).apply { setOnClickListener { showLegalDialog(mandatory = false) } })
+                  root.addView(headerRow); root.addView(spacer(14))
+
+                  val modelCard = createIosCard()
+                  tvStatus = TextView(this).apply { textSize = 14f; setTextColor(textPrimary) }
+                  val switchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  btnModel022 = createPillButton("Быстрая 0.22 (45 МБ)", ktmOrange, Color.WHITE).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); setOnClickListener { useLargeModel = false; updateModelChoiceUi() } }
+                  btnModel042 = createPillButton("Точная 0.42 (1.8 ГБ)", bgInput, textPrimary).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) }; setOnClickListener { useLargeModel = true; updateModelChoiceUi() } }
+                  switchRow.addView(btnModel022); switchRow.addView(btnModel042)
+
+                  btnDownloadModel = createPillButton("Скачать выбранную модель", ktmOrange, Color.WHITE).apply {
+                      setOnClickListener {
+                          lifecycleScope.launch {
+                              setModelButtonsEnabled(false)
+                              val urls = if (useLargeModel) listOf(ModelManager.URL_LARGE_OFFICIAL) else listOf(ModelManager.URL_SMALL_HF, ModelManager.URL_SMALL_HF_ALT)
+                              val res = ModelManager.downloadModel(this@MainActivity, urls) { _, msg -> runOnUiThread { tvStatus.text = msg } }
+                              res.onSuccess { tvStatus.text = "Модель загружена (оффлайн-режим готов)"; updateUiState() }.onFailure { tvStatus.text = "Сбой сети: ${it.message}. Выберите ZIP вручную ниже." }
+                              setModelButtonsEnabled(true)
+                          }
+                      }
+                  }
+                  btnImportZip = createPillButton("Выбрать ZIP модели с телефона", bgInput, textPrimary).apply { setOnClickListener { zipPicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) } }
+                  modelCard.addView(tvStatus); modelCard.addView(spacer(10)); modelCard.addView(switchRow); modelCard.addView(spacer(8)); modelCard.addView(btnDownloadModel); modelCard.addView(spacer(8)); modelCard.addView(btnImportZip)
+                  root.addView(modelCard); root.addView(spacer(12))
+
+                  val recCard = createIosCard()
+                  tvTimer = TextView(this).apply { text = "00:00"; textSize = 36f; setTypeface(null, Typeface.BOLD); setTextColor(textPrimary); gravity = Gravity.CENTER }
+                  tvPartial = TextView(this).apply { textSize = 13f; setTextColor(ktmOrange); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(10)) }
+                  btnRecord = createPillButton("●  Начать запись", ktmOrange, Color.WHITE).apply { setOnClickListener { checkPermAndRecord() } }
+                  recCard.addView(tvTimer); recCard.addView(tvPartial); recCard.addView(btnRecord)
+                  root.addView(recCard); root.addView(spacer(12))
+
+                  val textCard = createIosCard()
+                  etTranscript = EditText(this).apply { hint = "Здесь появится расшифровка речи..."; setHintTextColor(textSecondary); setTextColor(textPrimary); textSize = 16f; minLines = 5; gravity = Gravity.TOP or Gravity.START; background = roundRect(bgInput, 14); setPadding(dp(14), dp(12), dp(14), dp(12)) }
+                  textCard.addView(etTranscript); textCard.addView(spacer(10))
+
+                  val playRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  btnPlay = createPillButton("▶ Слушать", bgInput, textPrimary).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); setOnClickListener { playSelected() } }
+                  btnSpeed = createPillButton("1.0x", bgInput, ktmOrange).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.6f).apply { marginStart = dp(8) }; setOnClickListener { cycleSpeed() } }
+                  val btnSaveEdit = createPillButton("Сохранить", bgInput, textPrimary).apply {
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) }
+                      setOnClickListener { val name = selectedRecordName ?: return@setOnClickListener; File(filesDir, "records/$name.txt").writeText(etTranscript.text.toString()); refreshRecordsList(); Toast.makeText(this@MainActivity, "Правки сохранены", Toast.LENGTH_SHORT).show() }
+                  }
+                  playRow.addView(btnPlay); playRow.addView(btnSpeed); playRow.addView(btnSaveEdit)
+                  textCard.addView(playRow); textCard.addView(spacer(8))
+
+                  val exportRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                  exportRow.addView(createPillButton(".TXT", bgInput, textPrimary).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); setOnClickListener { exportTxtLauncher.launch("${selectedRecordName ?: "AnNote"}.txt") } })
+                  exportRow.addView(createPillButton(".WAV", bgInput, textPrimary).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) }; setOnClickListener { exportWavLauncher.launch("${selectedRecordName ?: "AnNote"}.wav") } })
+                  exportRow.addView(createPillButton("ZIP (Всё)", ktmOrange, Color.WHITE).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f).apply { marginStart = dp(6) }; setOnClickListener { exportZipLauncher.launch("${selectedRecordName ?: "AnNote"}.zip") } })
+                  textCard.addView(exportRow); root.addView(textCard); root.addView(spacer(12))
+
+                  val historyCard = createIosCard()
+                  etSearch = EditText(this).apply {
+                      hint = "Поиск по записям..."; setHintTextColor(textSecondary); setTextColor(textPrimary); textSize = 14f; background = roundRect(bgInput, 12); setPadding(dp(12), dp(10), dp(12), dp(10))
+                      addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable?) = refreshRecordsList(); override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}; override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {} })
+                  }
+                  listRecords = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, 0) }
+                  historyCard.addView(etSearch); historyCard.addView(listRecords); root.addView(historyCard); root.addView(spacer(16))
+
+                  root.addView(TextView(this).apply {
+                      text = "© 2026 Andrey Kozlov. Все права защищены.\nandruhapes@gmail.com"; textSize = 12f; setTextColor(textSecondary); gravity = Gravity.CENTER
+                      setOnClickListener { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:andruhapes@gmail.com"))) }
+                  })
+                  scroll.addView(root); return scroll
+              }
+
+              private fun updateModelChoiceUi() {
+                  btnModel022.background = roundRect(if (!useLargeModel) ktmOrange else bgInput, 20)
+                  btnModel042.background = roundRect(if (useLargeModel) ktmOrange else bgInput, 20)
+                  btnDownloadModel.text = if (useLargeModel) "Скачать модель 0.42 (~1.8 ГБ)" else "Скачать модель 0.22 (Hugging Face, 45 МБ)"
+              }
+
+              private fun updateUiState() {
+                  val ready = ModelManager.isModelReady(this)
+                  btnRecord.isEnabled = ready; btnRecord.alpha = if (ready) 1f else 0.45f
+                  if (ready) { tvStatus.text = "● Модель активна (оффлайн-распознавание готово)"; tvStatus.setTextColor(Color.parseColor("#34C759")) }
+                  else { tvStatus.text = "Модель не установлена. Скачайте или выберите ZIP:"; tvStatus.setTextColor(textPrimary) }
+              }
+
+              private fun setModelButtonsEnabled(enabled: Boolean) { btnDownloadModel.isEnabled = enabled; btnImportZip.isEnabled = enabled }
+
+              private fun checkPermAndRecord() {
+                  val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+                  if (perms.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) toggleRecording() else permLauncher.launch(perms.toTypedArray())
+              }
+
+
               
 
