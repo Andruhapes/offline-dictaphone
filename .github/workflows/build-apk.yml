@@ -83,7 +83,7 @@ jobs:
               open(f"src/app/src/main/res/mipmap-{d}/ic_launcher.png", "wb").write(png)
               open(f"src/app/src/main/res/mipmap-{d}/ic_launcher_round.png", "wb").write(png)
           PY
-                - name: Step 3 Service
+      - name: Step 3 Service
         run: |
           cat << 'EOF' > src/app/src/main/java/com/annote/app/RecService.kt
           package com.annote.app
@@ -122,7 +122,7 @@ jobs:
               override fun onDestroy() { rec = false; sc.cancel(); super.onDestroy() }
           }
           EOF
-                - name: Step 4 Activity and Build
+      - name: Step 4 Activity and Build
         run: |
           cat << 'EOF' > src/app/src/main/java/com/annote/app/MainActivity.kt
           package com.annote.app
