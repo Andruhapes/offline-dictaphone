@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Generate AnNote v14 project files
+      - name: Step 1 - Base files and icons
         run: |
           mkdir -p src/app/src/main/java/com/annote/dictaphone
           mkdir -p src/app/src/main/res/drawable
@@ -41,22 +41,14 @@ jobs:
           EOF
 
           cat << 'EOF' > src/README.md
-          # AnNote — Автономный диктофон с транскрипцией (Android 15)
-
-          Локальное приложение для записи звука и оффлайн-распознавания русской речи на базе Vosk.
-
-          ## Авторские права и отказ от гарантий
+          # AnNote — Автономный диктофон (Android 15)
           © 2026 Andrey Kozlov (andruhapes@gmail.com). Лицензия MIT.
-          Установка и использование программного обеспечения осуществляются пользователем исключительно на свой страх и риск («КАК ЕСТЬ» / «AS IS»).
+          Установка и использование осуществляются на свой страх и риск («КАК ЕСТЬ»).
           EOF
 
           cat << 'EOF' > src/settings.gradle.kts
           pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
           }
           dependencyResolutionManagement {
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -88,11 +80,9 @@ jobs:
               id("com.android.application")
               id("org.jetbrains.kotlin.android")
           }
-
           android {
               namespace = "com.annote.dictaphone"
               compileSdk = 35
-
               defaultConfig {
                   applicationId = "com.annote.dictaphone"
                   minSdk = 26
@@ -100,22 +90,12 @@ jobs:
                   versionCode = 14
                   versionName = "14.0-ktm-ios"
               }
-
-              buildTypes {
-                  release {
-                      isMinifyEnabled = false
-                  }
-              }
-
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
               }
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
+              kotlinOptions { jvmTarget = "17" }
           }
-
           dependencies {
               implementation("androidx.core:core-ktx:1.13.1")
               implementation("androidx.appcompat:appcompat:1.7.0")
@@ -128,38 +108,21 @@ jobs:
           cat << 'EOF' > src/app/src/main/res/drawable/ic_launcher_background.xml
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://android.com"
-              android:width="108dp"
-              android:height="108dp"
-              android:viewportWidth="108"
-              android:viewportHeight="108">
-              <path
-                  android:fillColor="#FF6600"
-                  android:pathData="M0,0h108v108h-108z" />
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FF6600" android:pathData="M0,0h108v108h-108z" />
           </vector>
           EOF
 
           cat << 'EOF' > src/app/src/main/res/drawable/ic_launcher_foreground.xml
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://android.com"
-              android:width="108dp"
-              android:height="108dp"
-              android:viewportWidth="108"
-              android:viewportHeight="108">
-              <path
-                  android:fillColor="#FFFFFF"
-                  android:pathData="M24,74 L36,34 L43,34 L55,74 L48.5,74 L39.5,43 L30.5,74 Z" />
-              <path
-                  android:fillColor="#0B0B0D"
-                  android:pathData="M39.5,49 C41.4,49 43,50.6 43,52.5 L43,59.5 C43,61.4 41.4,63 39.5,63 C37.6,63 36,61.4 36,59.5 L36,52.5 C36,50.6 37.6,49 39.5,49 Z" />
-              <path
-                  android:strokeColor="#0B0B0D"
-                  android:strokeWidth="2.4"
-                  android:strokeLineCap="round"
-                  android:fillColor="#00000000"
-                  android:pathData="M33.5,58.5 C33.5,62 36.2,65 39.5,65 C42.8,65 45.5,62 45.5,58.5 M39.5,65 L39.5,70 M36,70 L43,70" />
-              <path
-                  android:fillColor="#FFFFFF"
-                  android:pathData="M60,74 L60,34 L66.5,34 L78,59 L78,34 L84,34 L84,74 L77.5,74 L66,49 L66,74 Z" />
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FFFFFF" android:pathData="M24,74 L36,34 L43,34 L55,74 L48.5,74 L39.5,43 L30.5,74 Z" />
+              <path android:fillColor="#0B0B0D" android:pathData="M39.5,49 C41.4,49 43,50.6 43,52.5 L43,59.5 C43,61.4 41.4,63 39.5,63 C37.6,63 36,61.4 36,59.5 L36,52.5 C36,50.6 37.6,49 39.5,49 Z" />
+              <path android:strokeColor="#0B0B0D" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M33.5,58.5 C33.5,62 36.2,65 39.5,65 C42.8,65 45.5,62 45.5,58.5 M39.5,65 L39.5,70 M36,70 L43,70" />
+              <path android:fillColor="#FFFFFF" android:pathData="M60,74 L60,34 L66.5,34 L78,59 L78,34 L84,34 L84,74 L77.5,74 L66,49 L66,74 Z" />
           </vector>
           EOF
 
@@ -170,19 +133,18 @@ jobs:
               <foreground android:drawable="@drawable/ic_launcher_foreground" />
           </adaptive-icon>
           EOF
-
           cp src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml src/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-
+      - name: Step 2 - Manifest, ModelManager and Punctuator
+        run: |
           cat << 'EOF' > src/app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-
+          <manifest xmlns:android="http://android.com"
+              xmlns:tools="http://android.com">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
               <application
                   android:allowBackup="true"
                   android:icon="@mipmap/ic_launcher"
@@ -190,8 +152,8 @@ jobs:
                   android:label="AnNote"
                   android:largeHeap="true"
                   android:supportsRtl="true"
-                  android:theme="@style/Theme.Material3.Dark.NoActionBar">
-
+                  android:theme="@style/Theme.Material3.Dark.NoActionBar"
+                  tools:replace="android:allowBackup,android:label,android:theme">
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
@@ -201,7 +163,6 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
-
                   <service
                       android:name=".DictaphoneService"
                       android:enabled="true"
@@ -219,24 +180,19 @@ jobs:
           import kotlinx.coroutines.Dispatchers
           import kotlinx.coroutines.withContext
           import org.vosk.Model
-          import java.io.BufferedInputStream
-          import java.io.File
-          import java.io.FileOutputStream
-          import java.io.InputStream
+          import java.io.*
           import java.net.HttpURLConnection
           import java.net.URL
           import java.util.zip.ZipInputStream
 
           object ModelManager {
               private const val MODEL_DIR_NAME = "vosk_ru_active"
-
               const val URL_SMALL_HF = "https://huggingface.co"
               const val URL_SMALL_HF_ALT = "https://huggingface.co"
               const val URL_LARGE_OFFICIAL = "https://alphacephei.com"
 
-              @Volatile
-              private var cachedModel: Model? = null
-                            fun getModelDir(context: Context): File = File(context.filesDir, MODEL_DIR_NAME)
+              @Volatile private var cachedModel: Model? = null
+              fun getModelDir(context: Context): File = File(context.filesDir, MODEL_DIR_NAME)
 
               fun isModelReady(context: Context): Boolean {
                   val dir = getModelDir(context)
@@ -246,120 +202,74 @@ jobs:
               suspend fun getOrLoadModel(context: Context): Model? = withContext(Dispatchers.IO) {
                   cachedModel?.let { return@withContext it }
                   if (!isModelReady(context)) return@withContext null
-                  val model = Model(getModelDir(context).absolutePath)
-                  cachedModel = model
-                  model
+                  Model(getModelDir(context).absolutePath).also { cachedModel = it }
               }
 
-              suspend fun downloadModel(
-                  context: Context,
-                  urls: List<String>,
-                  onProgress: (Int, String) -> Unit
-              ): Result<Unit> = withContext(Dispatchers.IO) {
+              suspend fun downloadModel(context: Context, urls: List<String>, onProgress: (Int, String) -> Unit): Result<Unit> = withContext(Dispatchers.IO) {
                   val tempZip = File(context.filesDir, "temp_model.zip")
                   var lastError: Exception? = null
-
                   for (rawUrl in urls) {
                       try {
                           onProgress(0, "Подключение к серверу...")
-                          downloadWithRedirects(rawUrl, tempZip) { pct, mb ->
-                              onProgress(pct, "Загрузка: $mb МБ ($pct%)")
-                          }
+                          downloadWithRedirects(rawUrl, tempZip) { pct, mb -> onProgress(pct, "Загрузка: $mb МБ ($pct%)") }
                           onProgress(95, "Распаковка модели...")
                           unpackZipStream(tempZip.inputStream(), getModelDir(context))
-                          tempZip.delete()
-                          cachedModel = null
-                          onProgress(100, "Модель готова")
+                          tempZip.delete(); cachedModel = null; onProgress(100, "Модель готова")
                           return@withContext Result.success(Unit)
-                      } catch (e: Exception) {
-                          lastError = e
-                          tempZip.delete()
-                      }
+                      } catch (e: Exception) { lastError = e; tempZip.delete() }
                   }
-                  Result.failure(lastError ?: IllegalStateException("Не удалось скачать модель"))
+                  Result.failure(lastError ?: IllegalStateException("Ошибка загрузки"))
               }
 
-              suspend fun importFromUri(
-                  context: Context,
-                  uri: Uri,
-                  onProgress: (String) -> Unit
-              ): Result<Unit> = withContext(Dispatchers.IO) {
+              suspend fun importFromUri(context: Context, uri: Uri, onProgress: (String) -> Unit): Result<Unit> = withContext(Dispatchers.IO) {
                   try {
                       onProgress("Распаковка выбранного ZIP-архива...")
-                      val input = context.contentResolver.openInputStream(uri)
-                          ?: return@withContext Result.failure(IllegalArgumentException("Не удалось открыть файл"))
-                      unpackZipStream(input, getModelDir(context))
-                      cachedModel = null
+                      val input = context.contentResolver.openInputStream(uri) ?: return@withContext Result.failure(IllegalArgumentException("Не удалось открыть файл"))
+                      unpackZipStream(input, getModelDir(context)); cachedModel = null
                       Result.success(Unit)
-                  } catch (e: Exception) {
-                      Result.failure(e)
-                  }
+                  } catch (e: Exception) { Result.failure(e) }
               }
 
               private fun downloadWithRedirects(startUrl: String, dest: File, onChunk: (Int, Long) -> Unit) {
-                  var currentUrl = startUrl
-                  var redirects = 0
+                  var currentUrl = startUrl; var redirects = 0
                   while (redirects < 6) {
                       val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                          instanceFollowRedirects = false
-                          connectTimeout = 20000
-                          readTimeout = 30000
+                          instanceFollowRedirects = false; connectTimeout = 20000; readTimeout = 30000
                           setRequestProperty("User-Agent", "Mozilla/5.0 (Android 15)")
                       }
                       val code = conn.responseCode
-                      if (code in 301..308) {
-                          currentUrl = conn.getHeaderField("Location")
-                          conn.disconnect()
-                          redirects++
-                          continue
-                      }
-                      if (code !in 200..299) {
-                          conn.disconnect()
-                          throw IllegalStateException("HTTP $code")
-                      }
-                      val total = conn.contentLengthLong
-                      var downloaded = 0L
+                      if (code in 301..308) { currentUrl = conn.getHeaderField("Location"); conn.disconnect(); redirects++; continue }
+                      if (code !in 200..299) { conn.disconnect(); throw IllegalStateException("HTTP $code") }
+                      val total = conn.contentLengthLong; var downloaded = 0L
                       conn.inputStream.use { input ->
                           FileOutputStream(dest).use { out ->
                               val buf = ByteArray(16384)
                               while (true) {
-                                  val read = input.read(buf)
-                                  if (read == -1) break
-                                  out.write(buf, 0, read)
-                                  downloaded += read
+                                  val read = input.read(buf); if (read == -1) break
+                                  out.write(buf, 0, read); downloaded += read
                                   val pct = if (total > 0) ((downloaded * 90) / total).toInt() else 10
                                   onChunk(pct, downloaded / (1024 * 1024))
                               }
                           }
                       }
-                      conn.disconnect()
-                      return
+                      conn.disconnect(); return
                   }
                   throw IllegalStateException("Слишком много редиректов")
               }
 
               private fun unpackZipStream(rawStream: InputStream, targetDir: File) {
-                  val staging = File(targetDir.parentFile, "staging_unpack").apply {
-                      deleteRecursively()
-                      mkdirs()
-                  }
+                  val staging = File(targetDir.parentFile, "staging_unpack").apply { deleteRecursively(); mkdirs() }
                   ZipInputStream(BufferedInputStream(rawStream)).use { zis ->
                       var entry = zis.nextEntry
                       while (entry != null) {
                           val outFile = File(staging, entry.name)
-                          if (!outFile.canonicalPath.startsWith(staging.canonicalPath)) throw SecurityException("Invalid zip entry")
-                          if (entry.isDirectory) outFile.mkdirs() else {
-                              outFile.parentFile?.mkdirs()
-                              FileOutputStream(outFile).use { zis.copyTo(it) }
-                          }
-                          zis.closeEntry()
-                          entry = zis.nextEntry
+                          if (!outFile.canonicalPath.startsWith(staging.canonicalPath)) throw SecurityException("Invalid zip")
+                          if (entry.isDirectory) outFile.mkdirs() else { outFile.parentFile?.mkdirs(); FileOutputStream(outFile).use { zis.copyTo(it) } }
+                          zis.closeEntry(); entry = zis.nextEntry
                       }
                   }
-                  val detectedRoot = findModelRoot(staging) ?: throw IllegalStateException("Внутри ZIP не найдены папки модели Vosk (am/conf)")
-                  targetDir.deleteRecursively()
-                  detectedRoot.copyRecursively(targetDir, overwrite = true)
-                  staging.deleteRecursively()
+                  val root = findModelRoot(staging) ?: throw IllegalStateException("В ZIP не найдены папки модели (am/conf)")
+                  targetDir.deleteRecursively(); root.copyRecursively(targetDir, overwrite = true); staging.deleteRecursively()
               }
 
               private fun findModelRoot(dir: File): File? {
@@ -374,8 +284,8 @@ jobs:
           package com.annote.dictaphone
 
           object RussianPunctuator {
-              private val questionStarters = setOf("кто", "что", "где", "когда", "почему", "зачем", "как", "какой", "какая", "какое", "какие", "сколько", "куда", "откуда", "чей", "чья")
-              private val commaBefore = listOf("потому что", "так как", "несмотря на то что", "для того чтобы", "а", "но", "однако", "что", "чтобы", "который", "которая", "которое", "которые", "если", "когда", "хотя", "ведь", "зато")
+              private val qWords = setOf("кто", "что", "где", "когда", "почему", "зачем", "как", "какой", "какая", "какое", "какие", "сколько", "куда", "откуда", "чей", "чья")
+              private val commas = listOf("потому что", "так как", "несмотря на то что", "для того чтобы", "а", "но", "однако", "что", "чтобы", "который", "которая", "которое", "которые", "если", "когда", "хотя", "ведь", "зато")
 
               fun format(raw: String): String {
                   var text = raw.trim()
@@ -387,18 +297,8 @@ jobs:
                       .replace(Regex("\\s+восклицательный знак\\b", RegexOption.IGNORE_CASE), "!")
                       .replace(Regex("\\s+тире\\b", RegexOption.IGNORE_CASE), " —")
                       .replace(Regex("\\s+(новая строка|абзац)\\b", RegexOption.IGNORE_CASE), "\n")
-                  for (conj in commaBefore) {
-                      text = text.replace(Regex("(?<=[^,\\n])\\s+($conj)\\b", RegexOption.IGNORE_CASE), ", $1")
-                  }
-                  val firstWord = text.substringBefore(" ").lowercase().trim(',', '.', '!', '?')
-                  val isQuestion = firstWord in questionStarters || Regex("\\bли\\b", RegexOption.IGNORE_CASE).containsMatchIn(text)
-                  text = text.replaceFirstChar { it.uppercaseChar() }
-                  if (text.last() !in setOf('.', '!', '?', '\n')) text += if (isQuestion) "?" else "."
-                  return text
-              }
-          }
-          EOF
-
+                      - name: Step 3 - DictaphoneService
+        run: |
           cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/DictaphoneService.kt
           package com.annote.dictaphone
 
@@ -431,7 +331,7 @@ jobs:
 
               private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
               private var job: Job? = null
-                            private var isRecording = false
+              private var isRecording = false
               private val confirmedText = StringBuilder()
 
               override fun onBind(intent: Intent?): IBinder? = null
@@ -542,7 +442,9 @@ jobs:
               override fun onDestroy() { isRecording = false; scope.cancel(); super.onDestroy() }
           }
           EOF
-                    cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/MainActivity.kt
+                - name: Step 4 - MainActivity and Build
+        run: |
+          cat << 'EOF' > src/app/src/main/java/com/annote/dictaphone/MainActivity.kt
           package com.annote.dictaphone
 
           import android.Manifest
@@ -686,14 +588,15 @@ jobs:
                   } else builder.setPositiveButton("Закрыть", null)
                   builder.show()
               }
-                            private fun buildIosKtmLayout(): View {
+
+              private fun buildIosKtmLayout(): View {
                   val scroll = ScrollView(this).apply { setBackgroundColor(bgMain); fitsSystemWindows = true }
                   val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(24)) }
 
                   val headerRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                   val titleCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
                   titleCol.addView(TextView(this).apply { text = "AnNote"; textSize = 28f; setTypeface(null, Typeface.BOLD); setTextColor(textPrimary) })
-                  titleCol.addView(TextView(this).apply { text = "Автономная транскрипция • Android 15"; textSize = 13f; setTextColor(ktmOrange) })
+                                    titleCol.addView(TextView(this).apply { text = "Автономная транскрипция • Android 15"; textSize = 13f; setTextColor(ktmOrange) })
                   headerRow.addView(titleCol)
                   headerRow.addView(createPillButton("ⓘ О программе", bgCard, textPrimary).apply { setOnClickListener { showLegalDialog(mandatory = false) } })
                   root.addView(headerRow); root.addView(spacer(14))
@@ -746,8 +649,7 @@ jobs:
                   exportRow.addView(createPillButton(".WAV", bgInput, textPrimary).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(6) }; setOnClickListener { exportWavLauncher.launch("${selectedRecordName ?: "AnNote"}.wav") } })
                   exportRow.addView(createPillButton("ZIP (Всё)", ktmOrange, Color.WHITE).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f).apply { marginStart = dp(6) }; setOnClickListener { exportZipLauncher.launch("${selectedRecordName ?: "AnNote"}.zip") } })
                   textCard.addView(exportRow); root.addView(textCard); root.addView(spacer(12))
-
-                  val historyCard = createIosCard()
+                                    val historyCard = createIosCard()
                   etSearch = EditText(this).apply {
                       hint = "Поиск по записям..."; setHintTextColor(textSecondary); setTextColor(textPrimary); textSize = 14f; background = roundRect(bgInput, 12); setPadding(dp(12), dp(10), dp(12), dp(10))
                       addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable?) = refreshRecordsList(); override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}; override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {} })
@@ -782,42 +684,44 @@ jobs:
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) perms.add(Manifest.permission.POST_NOTIFICATIONS)
                   if (perms.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }) toggleRecording() else permLauncher.launch(perms.toTypedArray())
               }
-          EOF
 
-      - name: Fix AndroidManifest.xml
-        run: |
-          cat << 'EOF' > src/app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <application
-                  android:allowBackup="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:roundIcon="@mipmap/ic_launcher_round"
-                  android:label="AnNote"
-                  android:largeHeap="true"
-                  android:supportsRtl="true"
-                  android:theme="@style/Theme.Material3.Dark.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true"
-                      android:windowSoftInputMode="adjustResize">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-                  <service
-                      android:name=".DictaphoneService"
-                      android:enabled="true"
-                      android:exported="false"
-                      android:foregroundServiceType="microphone" />
-              </application>
-          </manifest>
+              private fun toggleRecording() { ContextCompat.startForegroundService(this, Intent(this, DictaphoneService::class.java).apply { action = if (isRecording) DictaphoneService.ACTION_STOP else DictaphoneService.ACTION_START }) }
+
+              private fun refreshRecordsList() {
+                  listRecords.removeAllViews()
+                  val query = etSearch.text.toString().trim().lowercase()
+                  val dir = File(filesDir, "records")
+                  val wavs = dir.listFiles { f -> f.extension == "wav" }?.sortedByDescending { it.lastModified() } ?: emptyList()
+                  for (wav in wavs) {
+                      val name = wav.nameWithoutExtension; val txtFile = File(dir, "$name.txt"); val content = if (txtFile.exists()) txtFile.readText() else ""
+                      if (query.isNotEmpty() && !name.lowercase().contains(query) && !content.lowercase().contains(query)) continue
+                      if (selectedRecordName == null) selectedRecordName = name
+                      val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = roundRect(bgInput, 12); setPadding(dp(12), dp(8), dp(8), dp(8)) }
+                      row.addView(TextView(this).apply { text = "$name\n${content.take(60)}"; setTextColor(textPrimary); textSize = 13f; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); setOnClickListener { selectedRecordName = name; etTranscript.setText(content) } })
+                      row.addView(Button(this).apply {
+                          text = "✕"; setTextColor(ktmOrange); setBackgroundColor(Color.TRANSPARENT); layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+                          setOnClickListener { AlertDialog.Builder(this@MainActivity).setTitle("Удалить запись?").setMessage("Удалить $name?").setPositiveButton("Удалить") { _, _ -> wav.delete(); txtFile.delete(); if (selectedRecordName == name) selectedRecordName = null; refreshRecordsList() }.setNegativeButton("Отмена", null).show() }
+                      })
+                      listRecords.addView(row); listRecords.addView(spacer(6))
+                  }
+              }
+
+              private fun playSelected() {
+                  val name = selectedRecordName ?: return; val wav = File(filesDir, "records/$name.wav"); if (!wav.exists()) return
+                  mediaPlayer?.release(); mediaPlayer = MediaPlayer().apply { setDataSource(wav.absolutePath); prepare(); playbackParams = PlaybackParams().setSpeed(speeds[speedIndex]); start() }
+              }
+
+              private fun cycleSpeed() {
+                  speedIndex = (speedIndex + 1) % speeds.size; val s = speeds[speedIndex]; btnSpeed.text = "${s}x"
+                  if (mediaPlayer?.isPlaying == true) mediaPlayer?.playbackParams = PlaybackParams().setSpeed(s)
+              }
+
+              private fun createIosCard() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = roundRect(bgCard, 20); setPadding(dp(16), dp(14), dp(16), dp(14)) }
+              private fun createPillButton(label: String, bg: Int, fg: Int) = Button(this).apply { text = label; isAllCaps = false; setTextColor(fg); textSize = 13f; setTypeface(null, Typeface.BOLD); background = roundRect(bg, 22); setPadding(dp(12), dp(10), dp(12), dp(10)) }
+              private fun roundRect(color: Int, radiusDp: Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radiusDp).toFloat() }
+              private fun spacer(heightDp: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(heightDp)) }
+              private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+          }
           EOF
 
       - name: Package AnNote-android15-v14.zip
@@ -852,3 +756,4 @@ jobs:
           name: AnNote-v14-debug
           path: src/app/build/outputs/apk/debug/app-debug.apk
           
+                  
