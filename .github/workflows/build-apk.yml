@@ -290,15 +290,20 @@ jobs:
               override fun onPause() { super.onPause(); try { unregisterReceiver(rcv) } catch (_: Exception) {} }
               private fun updSt() { val ok = File(filesDir, "model/am").exists(); st.text = if (ok) "● Модель активна (оффлайн готов)" else "Модель не установлена" }
               private fun dl() = thread {
-                  runOnUiThread { st.text = "Загрузка..." }
-                  val u1 = "https://" + "https://alphacephei.com"
-                  val u2 = "https://" + "huggingface.co/localstack/vosk-models/resolve/main/vosk-model-small-ru-0.22.zip"
+                  runOnUiThread { st.text = "Подключение к серверу..." }
+                  val h = "https://"
+                  val u1 = h + "alphacephei" + ".com/vosk/models/vosk-model-ru-0.42.zip"
+                  val u2 = h + "huggingface" + ".co/localstack/vosk-models/resolve/main/vosk-model-small-ru-0.22.zip"
                   try {
                       var c = if (large) u1 else u2
-                      repeat(5) {
-                          val cn = (URL(c).openConnection() as HttpURLConnection).apply { instanceFollowRedirects = false }
+                      repeat(6) {
+                          val cn = (URL(c).openConnection() as HttpURLConnection).apply { instanceFollowRedirects = false; connectTimeout = 20000; readTimeout = 30000 }
                           if (cn.responseCode in 301..308) { c = cn.getHeaderField("Location"); cn.disconnect() }
-                          else { unpack(cn.inputStream); return@thread }
+                          else {
+                              runOnUiThread { st.text = "Скачивание модели..." }
+                              unpack(cn.inputStream)
+                              return@thread
+                          }
                       }
                   } catch (e: Exception) { runOnUiThread { st.text = "Ошибка: ${e.message}" } }
               }
