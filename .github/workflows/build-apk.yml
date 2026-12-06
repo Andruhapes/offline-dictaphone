@@ -184,6 +184,19 @@ jobs:
           }
           """)
           PY
+                    python3 - << 'PY'
+          a = "android:"
+          p = "android.permission."
+          ps = ["INTERNET", "RECORD_AUDIO", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE", "POST_NOTIFICATIONS"]
+          u = "".join(f'<uses-permission {a}name="{p}{x}"/>' for x in ps)
+          m1 = 'xmlns:android="http://android.com"'
+          m2 = 'xmlns:tools="http://android.com"'
+          tr = 'tools:replace="android:allowBackup,android:label,android:theme,android:icon,android:roundIcon"'
+          ap = f'<application {a}allowBackup="true" {a}icon="@mipmap/ic_launcher" {a}roundIcon="@mipmap/ic_launcher_round" {a}label="AnNote" {a}largeHeap="true" {a}theme="@style/Theme.Material3.Dark.NoActionBar" {tr}>'
+          ac = f'<activity {a}name=".MainActivity" {a}exported="true"><intent-filter><action {a}name="android.intent.action.MAIN"/><category {a}name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
+          sv = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
+          open("src/app/src/main/AndroidManifest.xml", "w").write(f'<manifest {m1} {m2}>{u}{ap}{ac}{sv}</application></manifest>')
+          PY
           cd src && zip -r ../AnNote-android15-v14.zip .
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
