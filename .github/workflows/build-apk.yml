@@ -285,29 +285,26 @@ jobs:
                       setContentView(TextView(this).apply { text = "Ошибка старта: ${e.stackTraceToString()}"; setTextColor(Color.RED); setPadding(30, 60, 30, 30) })
                   }
               }
-
               override fun onResume() { super.onResume(); if (Build.VERSION.SDK_INT >= 33) registerReceiver(rcv, IntentFilter("AN_UPD"), RECEIVER_NOT_EXPORTED) else registerReceiver(rcv, IntentFilter("AN_UPD")) }
               override fun onPause() { super.onPause(); try { unregisterReceiver(rcv) } catch (_: Exception) {} }
               private fun updSt() { val ok = File(filesDir, "model/am").exists(); st.text = if (ok) "● Модель активна (оффлайн готов)" else "Модель не установлена" }
               private fun dl() = thread { runOnUiThread { st.text = "Подключение..." }; val h = "https://"; val u = if (large) h + "alphacephei" + ".com/vosk/models/vosk-model-ru-0.42.zip" else h + "huggingface" + ".co/localstack/vosk-models/resolve/main/vosk-model-small-ru-0.22.zip"; try { var c = u; repeat(6) { val cn = (URL(c).openConnection() as HttpURLConnection).apply { instanceFollowRedirects = false; connectTimeout = 20000; readTimeout = 30000; setRequestProperty("User-Agent", "Mozilla/5.0") }; if (cn.responseCode in 301..308) { c = cn.getHeaderField("Location"); cn.disconnect() } else { unpack(cn.inputStream); return@thread } } } catch (e: Exception) { runOnUiThread { st.text = "Ошибка сети: ${e.message}" } } }
               private fun unpack(inp: InputStream) { try { runOnUiThread { st.text = "Распаковка модели..." }; val t = File(filesDir, "tmp").apply { deleteRecursively(); mkdirs() }; ZipInputStream(BufferedInputStream(inp)).use { z -> var e = z.nextEntry; while (e != null) { val f = File(t, e.name); if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); FileOutputStream(f).use { z.copyTo(it) } }; z.closeEntry(); e = z.nextEntry } }; fun find(d: File): File? = if (File(d, "am").exists()) d else d.listFiles()?.filter { it.isDirectory }?.firstNotNullOfOrNull { find(it) }; val r = find(t) ?: throw Exception("В ZIP нет папки модели (am/conf)"); File(filesDir, "model").apply { deleteRecursively(); r.copyRecursively(this, true) }; t.deleteRecursively(); runOnUiThread { updSt() } } catch (e: Exception) { runOnUiThread { st.text = "Ошибка ZIP: ${e.message}" } } }
               private fun updList() { ll.removeAllViews(); File(filesDir, "records").listFiles { f -> f.extension == "txt" }?.sortedByDescending { it.lastModified() }?.forEach { f -> val n = f.nameWithoutExtension; if (sel == null) sel = n; val r = LinearLayout(this); r.addView(TextView(this).apply { text = "$n: ${f.readText().take(40)}"; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { sel = n; et.setText(f.readText()) } }); r.addView(Button(this).apply { text = "✕"; setOnClickListener { f.delete(); File(filesDir, "records/$n.wav").delete(); updList() } }); ll.addView(r) } }
-}
+          }
           EOF
-          sed -i 's|alphacephei\.com"|https://alphacephei.com"|g' src/settings.gradle.kts
-          sed -i 's|http://android\.com|http://android.com|g' src/app/src/main/AndroidManifest.xml src/app/src/main/res/drawable/*.xml src/app/src/main/res/mipmap-anydpi-v26/*.xml
-          cat src/app/src/main/AndroidManifest.xml
-                    python3 - << 'PY'
+          python3 - << 'PY'
           import re
-          u = "http://" + "schemas." + "android.com/" + "apk/res/android"
-          t = "http://" + "schemas." + "android.com/" + "tools"
-          v = "https://" + "https://alphacephei.com" + "maven/"
+          u = "http://" + "https://android.com"
+          t = "http://" + "https://android.com"
+          v = "https://" + "https://alphacephei.com"
           for p in ["src/app/src/main/AndroidManifest.xml",
                     "src/app/src/main/res/drawable/ic_bg.xml",
                     "src/app/src/main/res/drawable/ic_fg.xml",
                     "src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
                     "src/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml"]:
               s = open(p).read()
+
               s = re.sub(r'xmlns:android="[^"]+"', f'xmlns:android="{u}"', s)
               s = re.sub(r'xmlns:tools="[^"]+"', f'xmlns:tools="{t}"', s)
               open(p, "w").write(s)
