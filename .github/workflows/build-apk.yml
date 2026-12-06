@@ -181,7 +181,7 @@ jobs:
               }
               override fun onResume() { super.onResume(); if (Build.VERSION.SDK_INT >= 33) registerReceiver(rcv, IntentFilter("AN_UPD"), RECEIVER_NOT_EXPORTED) else registerReceiver(rcv, IntentFilter("AN_UPD")) }
               override fun onPause() { super.onPause(); try { unregisterReceiver(rcv) } catch (_: Exception) {} }
-                           private fun updSt() { val ok = File(filesDir, "model/am").exists(); st.text = if (ok) "● Модель активна (оффлайн готов)" else "Модель не установлена" }
+              private fun updSt() { val ok = File(filesDir, "model/am").exists(); st.text = if (ok) "● Модель активна (оффлайн готов)" else "Модель не установлена" }
               private fun dl() = lifecycleScope.launch(Dispatchers.IO) {
                   runOnUiThread { st.text = "Загрузка..." }
                   val u1 = "https://" + "https://alphacephei.com"
@@ -307,30 +307,11 @@ jobs:
                       }
                   } catch (e: Exception) { runOnUiThread { st.text = "Ошибка: ${e.message}" } }
               }
-              private fun unpack(inp: InputStream) {
-                  val t = File(filesDir, "tmp").apply { deleteRecursively(); mkdirs() }
-                  ZipInputStream(BufferedInputStream(inp)).use { z ->
-                      var e = z.nextEntry
-                      while (e != null) {
-                          val f = File(t, e.name)
-                          if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); FileOutputStream(f).use { z.copyTo(it) } }
-                          z.closeEntry(); e = z.nextEntry
-                      }
-                  }
-                  fun find(d: File): File? = if (File(d, "am").exists()) d else d.listFiles()?.filter { it.isDirectory }?.firstNotNullOfOrNull { find(it) }
-                  find(t)?.let { r -> File(filesDir, "model").apply { deleteRecursively(); r.copyTo(this, true) } }
-                  t.deleteRecursively(); runOnUiThread { updSt() }
-              }
-              private fun updList() {
-                  ll.removeAllViews()
-                  File(filesDir, "records").listFiles { f -> f.extension == "txt" }?.sortedByDescending { it.lastModified() }?.forEach { f ->
-                      val n = f.nameWithoutExtension; if (sel == null) sel = n
-                      val r = LinearLayout(this)
-                      r.addView(TextView(this).apply { text = "$n: ${f.readText().take(40)}"; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { sel = n; et.setText(f.readText()) } })
-                      r.addView(Button(this).apply { text = "✕"; setOnClickListener { f.delete(); File(filesDir, "records/$n.wav").delete(); updList() } })
-                      ll.addView(r)
-                  }
-              }
+                            private fun updSt() { val ok = File(filesDir, "model/am").exists(); st.text = if (ok) "● Модель активна (оффлайн готов)" else "Модель не установлена" }
+              private fun dl() = lifecycleScope.launch(Dispatchers.IO) { runOnUiThread { st.text = "Подключение..." }; val h = "https://"; val u = if (large) h + "alphacephei" + ".com/vosk/models/vosk-model-ru-0.42.zip" else h + "huggingface" + ".co/localstack/vosk-models/resolve/main/vosk-model-small-ru-0.22.zip"; try { var c = u; repeat(6) { val cn = (URL(c).openConnection() as HttpURLConnection).apply { instanceFollowRedirects = false; connectTimeout = 20000; readTimeout = 30000; setRequestProperty("User-Agent", "Mozilla/5.0") }; if (cn.responseCode in 301..308) { c = cn.getHeaderField("Location"); cn.disconnect() } else { unpack(cn.inputStream); return@launch } } } catch (e: Exception) { runOnUiThread { st.text = "Ошибка сети: ${e.message}" } } }
+              private fun unpack(inp: InputStream) { try { runOnUiThread { st.text = "Распаковка модели..." }; val t = File(filesDir, "tmp").apply { deleteRecursively(); mkdirs() }; ZipInputStream(BufferedInputStream(inp)).use { z -> var e = z.nextEntry; while (e != null) { val f = File(t, e.name); if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); FileOutputStream(f).use { z.copyTo(it) } }; z.closeEntry(); e = z.nextEntry } }; fun find(d: File): File? = if (File(d, "am").exists()) d else d.listFiles()?.filter { it.isDirectory }?.firstNotNullOfOrNull { find(it) }; val r = find(t) ?: throw Exception("В ZIP нет папки модели (am/conf)"); File(filesDir, "model").apply { deleteRecursively(); r.copyRecursively(this, true) }; t.deleteRecursively(); runOnUiThread { updSt() } } catch (e: Exception) { runOnUiThread { st.text = "Ошибка ZIP: ${e.message}" } } }
+              private fun updList() { ll.removeAllViews(); File(filesDir, "records").listFiles { f -> f.extension == "txt" }?.sortedByDescending { it.lastModified() }?.forEach { f -> val n = f.nameWithoutExtension; if (sel == null) sel = n; val r = LinearLayout(this); r.addView(TextView(this).apply { text = "$n: ${f.readText().take(40)}"; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { sel = n; et.setText(f.readText()) } }); r.addView(Button(this).apply { text = "✕"; setOnClickListener { f.delete(); File(filesDir, "records/$n.wav").delete(); updList() } }); ll.addView(r) } }
+
           }
           EOF
           sed -i 's|alphacephei\.com"|https://alphacephei.com"|g' src/settings.gradle.kts
