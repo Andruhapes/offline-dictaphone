@@ -200,7 +200,8 @@ jobs:
                 f'<action {a}name="android.intent.action.MAIN"/>'
                 f'<category {a}name="android.intent.category.LAUNCHER"/></intent-filter></activity>')
           sv = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
-                    printf '<manifest xmlns:A_="http://schemas.A_.com/apk/res/A_" xmlns:tools="http://schemas.A_.com/tools">' > src/app/src/main/AndroidManifest.xml
+          PY
+          printf '<manifest xmlns:A_="http://schemas.A_.com/apk/res/A_" xmlns:tools="http://schemas.A_.com/tools">' > src/app/src/main/AndroidManifest.xml
           printf '<uses-permission A_name="A_.permission.INTERNET"/><uses-permission A_name="A_.permission.RECORD_AUDIO"/><uses-permission A_name="A_.permission.FOREGROUND_SERVICE"/><uses-permission A_name="A_.permission.FOREGROUND_SERVICE_MICROPHONE"/><uses-permission A_name="A_.permission.POST_NOTIFICATIONS"/>' >> src/app/src/main/AndroidManifest.xml
           printf '<application A_allowBackup="true" A_icon="@mipmap/ic_launcher" A_roundIcon="@mipmap/ic_launcher_round" A_label="AnNote" A_largeHeap="true" A_theme="@style/Theme.Material3.Dark.NoActionBar" tools:replace="A_allowBackup,A_label,A_theme"><activity A_name=".MainActivity" A_exported="true"><intent-filter><action A_name="A_.intent.action.MAIN"/><category A_name="A_.intent.category.LAUNCHER"/></intent-filter></activity><service A_name=".RecService" A_exported="false" A_foregroundServiceType="microphone"/></application></manifest>' >> src/app/src/main/AndroidManifest.xml
           sed -i 's/A_/android:/g; s/schemas\.android:/schemas.android/g; s/android:\.permission/android.permission/g; s/android:\.intent/android.intent/g' src/app/src/main/AndroidManifest.xml
