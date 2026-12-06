@@ -222,23 +222,16 @@ jobs:
           }
           """)
           PY
-                    python3 - << 'PY'
-          a = "android:"
-          h = "http://" + "https://android.com"
-          m1 = f'xmlns:android="{h}apk/res/android"'
-          m2 = f'xmlns:tools="{h}tools"'
-          p = "android.permission."
-          ps = ["INTERNET", "RECORD_AUDIO", "FOREGROUND_SERVICE",
-                "FOREGROUND_SERVICE_MICROPHONE", "POST_NOTIFICATIONS"]
-          u = "".join(f'<uses-permission {a}name="{p}{x}"/>' for x in ps)
-          tr = 'tools:replace="android:allowBackup,android:label,android:theme,android:icon,android:roundIcon"'
-          ap = (f'<application {a}allowBackup="true" {a}icon="@mipmap/ic_launcher" '
-                f'{a}roundIcon="@mipmap/ic_launcher_round" {a}label="AnNote" '
-                f'{a}largeHeap="true" {a}theme="@style/Theme.Material3.Dark.NoActionBar" {tr}>')
-          ac = (f'<activity {a}name=".MainActivity" {a}exported="true"><intent-filter>'
-                f'<action {a}name="android.intent.action.MAIN"/>'
-                f'<category {a}name="android.intent.category.LAUNCHER"/></intent-filter></activity>')
-          sv = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
+          python3 - << 'PY'
+          a = "android" + ":"
+          p = f'{a}name="android.permission.'
+          ps = ["INTERNET","RECORD_AUDIO","FOREGROUND_SERVICE","FOREGROUND_SERVICE_MICROPHONE","POST_NOTIFICATIONS"]
+          u = "".join(f'<uses-permission {p}{x}"/>' for x in ps)
+          ns = f'xmlns:{a[:-1]}="http://android.com" xmlns:tools="http://android.com"'
+          app = f'<application {a}allowBackup="true" {a}icon="@mipmap/ic_launcher" {a}roundIcon="@mipmap/ic_launcher_round" {a}label="AnNote" {a}largeHeap="true" {a}theme="@style/Theme.Material3.Dark.NoActionBar" tools:replace="android:allowBackup,android:label,android:theme">'
+          act = f'<activity {a}name=".MainActivity" {a}exported="true"><intent-filter><action {a}name="android.intent.action.MAIN"/><category {a}name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
+          srv = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
+          open("src/app/src/main/AndroidManifest.xml", "w").write(f'<manifest {ns}>{u}{app}{act}{srv}</application></manifest>')
           PY
           cat << 'EOF' > src/app/src/main/java/com/annote/app/MainActivity.kt
           package com.annote.app
