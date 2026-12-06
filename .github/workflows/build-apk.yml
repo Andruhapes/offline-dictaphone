@@ -232,6 +232,9 @@ jobs:
               </application>
           </manifest>
           EOF
+          sed -i 's|alphacephei\.com"|https://alphacephei.com"|g' src/settings.gradle.kts
+          sed -i 's|http://android\.com|http://android.com|g' src/app/src/main/AndroidManifest.xml src/app/src/main/res/drawable/*.xml src/app/src/main/res/mipmap-anydpi-v26/*.xml
+          cat src/app/src/main/AndroidManifest.xml
           cd src && zip -r ../AnNote-android15-v14.zip .
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
