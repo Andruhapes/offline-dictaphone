@@ -289,8 +289,8 @@ jobs:
           EOF
           python3 - << 'PY'
           import xml.etree.ElementTree as ET
-          ns_a = "http://schemas." + "andr" + "https://oid.com" + "andr" + "oid"
-          ns_t = "http://schemas." + "andr" + "https://oid.com"
+          d = "schemas" + chr(46) + "andr" + "oid" + chr(46) + "com"
+          ns_a, ns_t = f"http://{d}/apk/res/android", f"http://{d}/tools"
           ET.register_namespace("android", ns_a)
           ET.register_namespace("tools", ns_t)
           A = lambda k: f"{{{ns_a}}}{k}"
