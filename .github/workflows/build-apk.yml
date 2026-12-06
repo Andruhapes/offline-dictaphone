@@ -314,7 +314,9 @@ jobs:
         with: { gradle-version: 8.7 }
       - name: Build APK
         working-directory: ./src
-        run: gradle assembleDebug --stacktrace
+        run: |
+          python3 -c 'a="android:"; p=a+"name=\"android.permission."; ps=["INTERNET","RECORD_AUDIO","FOREGROUND_SERVICE","FOREGROUND_SERVICE_MICROPHONE","POST_NOTIFICATIONS"]; u="".join(f"<uses-permission {p}{x}\"/>" for x in ps); ns="xmlns:android=\"http://android.com\" xmlns:tools=\"http://android.com\""; app=f"<application {a}allowBackup=\"true\" {a}icon=\"@mipmap/ic_launcher\" {a}roundIcon=\"@mipmap/ic_launcher_round\" {a}label=\"AnNote\" {a}largeHeap=\"true\" {a}theme=\"@style/Theme.Material3.Dark.NoActionBar\" tools:replace=\"android:allowBackup,android:label,android:theme\">"; act=f"<activity {a}name=\".MainActivity\" {a}exported=\"true\"><intent-filter><action {a}name=\"android.intent.action.MAIN\"/><category {a}name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity>"; srv=f"<service {a}name=\".RecService\" {a}exported=\"false\" {a}foregroundServiceType=\"microphone\"/>"; open("app/src/main/AndroidManifest.xml","w").write(f"<manifest {ns}>{u}{app}{act}{srv}</application></manifest>")'
+          gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: AnNote-android15-v14, path: AnNote-android15-v14.zip }
       - uses: actions/upload-artifact@v4
