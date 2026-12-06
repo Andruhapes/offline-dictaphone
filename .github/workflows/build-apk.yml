@@ -288,23 +288,28 @@ jobs:
           }
           EOF
           python3 - << 'PY'
-          import re
-          u = "http://" + "https://android.com"
-          t = "http://" + "https://android.com"
-          v = "https://" + "https://alphacephei.com"
-          for p in ["src/app/src/main/AndroidManifest.xml",
-                    "src/app/src/main/res/drawable/ic_bg.xml",
-                    "src/app/src/main/res/drawable/ic_fg.xml",
-                    "src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
-                    "src/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml"]:
-              s = open(p).read()
-
-              s = re.sub(r'xmlns:android="[^"]+"', f'xmlns:android="{u}"', s)
-              s = re.sub(r'xmlns:tools="[^"]+"', f'xmlns:tools="{t}"', s)
-              open(p, "w").write(s)
-          s2 = open("src/settings.gradle.kts").read()
-          s2 = re.sub(r'uri\("[^"]*alphacephei[^"]*"\)', f'uri("{v}")', s2)
-          open("src/settings.gradle.kts", "w").write(s2)
+          import xml.eree.ElementTree as ET
+          ns_a = "http://schemas." + "andr" + "https://oid.com" + "andr" + "oid"
+          ns_t = "http://schemas." + "andr" + "https://oid.com"
+          ET.register_namespace("android", ns_a)
+          ET.register_namespace("tools", ns_t)
+          A = lambda k: f"{{{ns_a}}}{k}"
+          T = lambda k: f"{{{ns_t}}}{k}"
+          root = ET.Element("manifest")
+          for p in ["INTERNET","RECORD_AUDIO","FOREGROUND_SERVICE","FOREGROUND_SERVICE_MICROPHONE","POST_NOTIFICATIONS"]:
+              ET.SubElement(root, "uses-permission", {A("name"): f"android.permission.{p}"})
+          app = ET.SubElement(root, "application", {
+              A("allowBackup"): "true", A("icon"): "@mipmap/ic_launcher",
+              A("roundIcon"): "@mipmap/ic_launcher_round", A("label"): "AnNote",
+              A("largeHeap"): "true", A("theme"): "@style/Theme.Material3.Dark.NoActionBar",
+              T("replace"): "android:allowBackup,android:label,android:theme"
+          })
+          act = ET.SubElement(app, "activity", {A("name"): ".MainActivity", A("exported"): "true"})
+          flt = ET.SubElement(act, "intent-filter")
+          ET.SubElement(flt, "action", {A("name"): "android.intent.action.MAIN"})
+          ET.SubElement(flt, "category", {A("name"): "android.intent.category.LAUNCHER"})
+          ET.SubElement(app, "service", {A("name"): ".RecService", A("exported"): "false", A("foregroundServiceType"): "microphone"})
+          ET.ElementTree(root).write("src/app/src/main/AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
           PY
           echo "PG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIgeG1sbnM6dG9vbHM9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL3Rvb2xzIj48dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLklOVEVSTkVUIi8+PHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5SRUNPUkRfQVVESU8iLz48dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLkZPUkVHUk9VTkRfU0VSVklDRSIvPjx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZC5uYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uRk9SRUdST1VORF9TRVJWSUNFX01JQ1JPUEhPTkUiLz48dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLlBPU1RfTk9USUZJQ0FUSU9OUyIvPjxhcHBsaWNhdGlvbiBhbmRyb2lkOmFsbG93QmFja3VwPSJ0cnVlIiBhbmRyb2lkOmljb249IkBtaXBtYXAvaWNfbGF1bmNoZXIiIGFuZHJvaWQ6cm91bmRJY29uPSJAbWlwbWFwL2ljX2xhdW5jaGVyX3JvdW5kIiBhbmRyb2lkOmxhYmVsPSJBbk5vdGUiIGFuZHJvaWQ6bGFyZ2VIZWFwPSJ0cnVlIiBhbmRyb2lkOnRoZW1lPSJAc3R5bGUvVGhlbWUuTWF0ZXJpYWwzLkRhcmsuTm9BY3Rpb25CYXIiIHRvb2xzOnJlcGxhY2U9ImFuZHJvaWQ6YWxsb3dCYWNrdXAsYW5kcm9pZDpsYWJlbCxhbmRyb2lkOnRoZW1lIj48YWN0aXZpdHkgYW5kcm9pZDpuYW1lPSIuTWFpbkFjdGl2aXR5IiBhbmRyb2lkOmV4cG9ydGVkPSJ0cnVlIj48aW50ZW50LWZpbHRlcj48YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLk1BSU4iLz48Y2F0ZWdvcnkgYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5jYXRlZ29yeS5MQVVOQ0hFUiIvPjwvaW50ZW50LWZpbHRlcj48L2FjdGl2aXR5PjxzZXJ2aWNlIGFuZHJvaWQ6bmFtZT0iLlJlY1NlcnZpY2UiIGFuZHJvaWQ6ZXhwb3J0ZWQ9ImZhbHNlIiBhbmRyb2lkOmZvcmVncm91bmRTZXJ2aWNlVHlwZT0ibWljcm9waG9uZSIvPjwvYXBwbGljYXRpb24+PC9tYW5pZmVzdD4=" | base64 -d > src/app/src/main/AndroidManifest.xml
           sed -i 's|<uses-permission */>|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>|g' src/app/src/main/AndroidManifest.xml
