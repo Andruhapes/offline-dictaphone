@@ -143,16 +143,20 @@ jobs:
           }
           """)
           w("src/app/src/main/java/com/annote/app/MainActivity.kt", """
-          package com.annote.app
-          import android.Manifest; import android.app.AlertDialog; import android.content.*; import android.content.pm.PackageManager; import android.graphics.*; import android.graphics.drawable.GradientDrawable; import android.media.*; import android.net.Uri; import android.os.*; import android.view.*; import android.widget.*; import androidx.activity.result.contract.ActivityResultContracts; import androidx.appcompat.app.AppCompatActivity; import androidx.core.content.ContextCompat; import androidx.lifecycle.lifecycleScope; import kotlinx.coroutines.*; import java.io.*; import java.net.*; import java.util.zip.*
-          class MainActivity : AppCompatActivity() {
+                    package com.annote.app
+          import android.Manifest; import android.app.*; import android.content.*; import android.content.pm.PackageManager; import android.graphics.*; import android.graphics.drawable.GradientDrawable; import android.media.*; import android.net.Uri; import android.os.*; import android.view.*; import android.widget.*; import java.io.*; import java.net.*; import java.util.zip.*; import kotlin.concurrent.thread
+          class MainActivity : Activity() {
               private lateinit var st: TextView; private lateinit var et: EditText; private lateinit var bRec: Button; private lateinit var ll: LinearLayout; private lateinit var bSpd: Button
               private var rec = false; private var large = false; private var sel: String? = null; private var mp: MediaPlayer? = null; private val spds = listOf(1f, 1.25f, 1.5f, 2f); private var si = 0
-              private val pickZip = registerForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) lifecycleScope.launch(Dispatchers.IO) { unpack(contentResolver.openInputStream(u)!!) } }
-              private val expZip = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { u -> if (u != null) contentResolver.openOutputStream(u)?.use { o -> ZipOutputStream(o).use { z -> z.putNextEntry(ZipEntry("${sel ?: "AnNote"}.txt")); z.write(et.text.toString().toByteArray()); z.closeEntry(); File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { w -> z.putNextEntry(ZipEntry("$sel.wav")); w.inputStream().use { it.copyTo(z) }; z.closeEntry() } } } }
-              private val expTxt = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { u -> if (u != null) contentResolver.openOutputStream(u)?.use { it.write(et.text.toString().toByteArray()) } }
-              private val perm = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ContextCompat.startForegroundService(this, Intent(this, RecService::class.java).setAction(if (rec) "STOP" else "START")) }
               private val rcv = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { et.setText(i?.getStringExtra("t") ?: ""); rec = i?.getBooleanExtra("r", false) == true; bRec.text = if (rec) "■ Стоп" else "● Запись"; if (!rec) updList() } }
+              override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+                  super.onActivityResult(req, res, data)
+                  val u = data?.data ?: return
+                  if (req == 1) thread { try { unpack(contentResolver.openInputStream(u)!!) } catch (e: Exception) { runOnUiThread { st.text = "Ошибка: ${e.message}" } } }
+                  if (req == 2) try { contentResolver.openOutputStream(u)?.use { it.write(et.text.toString().toByteArray()) } } catch (_: Exception) {}
+                  if (req == 3) try { contentResolver.openOutputStream(u)?.use { o -> ZipOutputStream(o).use { z -> z.putNextEntry(ZipEntry("${sel ?: "AnNote"}.txt")); z.write(et.text.toString().toByteArray()); z.closeEntry(); File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { w -> z.putNextEntry(ZipEntry("$sel.wav")); w.inputStream().use { it.copyTo(z) }; z.closeEntry() } } } } catch (_: Exception) {}
+              }
+
               override fun onCreate(b: Bundle?) {
                   super.onCreate(b); val bg = Color.parseColor("#0B0B0D"); val card = Color.parseColor("#16161A"); val org = Color.parseColor("#FF6600")
                   val sc = ScrollView(this).apply { setBackgroundColor(bg); fitsSystemWindows = true }
@@ -236,36 +240,93 @@ jobs:
                 f'<category {a}name="android.intent.category.LAUNCHER"/></intent-filter></activity>')
           sv = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
           PY
-                    cat << 'EOF' > src/app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="http://android.com"
-              xmlns:tools="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <application
-                  android:allowBackup="true"
-                  android:icon="@mipmap/ic_launcher"
-                  android:roundIcon="@mipmap/ic_launcher_round"
-                  android:label="AnNote"
-                  android:largeHeap="true"
-                  android:theme="@style/Theme.Material3.Dark.NoActionBar"
-                  tools:replace="android:allowBackup,android:label,android:theme">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-                  <service
-                      android:name=".RecService"
-                      android:exported="false"
-                      android:foregroundServiceType="microphone" />
-              </application>
-          </manifest>
+          cat << 'EOF' > src/app/src/main/java/com/annote/app/MainActivity.kt
+          package com.annote.app
+          import android.Manifest; import android.app.*; import android.content.*; import android.content.pm.PackageManager; import android.graphics.*; import android.graphics.drawable.GradientDrawable; import android.media.*; import android.net.Uri; import android.os.*; import android.view.*; import android.widget.*; import java.io.*; import java.net.*; import java.util.zip.*; import kotlin.concurrent.thread
+
+          class MainActivity : Activity() {
+              private lateinit var st: TextView; private lateinit var et: EditText; private lateinit var bRec: Button; private lateinit var ll: LinearLayout; private lateinit var bSpd: Button
+              private var rec = false; private var large = false; private var sel: String? = null; private var mp: MediaPlayer? = null; private val spds = listOf(1f, 1.25f, 1.5f, 2f); private var si = 0
+              private val rcv = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { et.setText(i?.getStringExtra("t") ?: ""); rec = i?.getBooleanExtra("r", false) == true; bRec.text = if (rec) "■ Стоп" else "● Запись"; if (!rec) updList() } }
+
+              override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+                  super.onActivityResult(req, res, data)
+                  val u = data?.data ?: return
+                  if (req == 1) thread { try { unpack(contentResolver.openInputStream(u)!!) } catch (e: Exception) { runOnUiThread { st.text = "Ошибка: ${e.message}" } } }
+                  if (req == 2) try { contentResolver.openOutputStream(u)?.use { it.write(et.text.toString().toByteArray()) } } catch (_: Exception) {}
+                  if (req == 3) try { contentResolver.openOutputStream(u)?.use { o -> ZipOutputStream(o).use { z -> z.putNextEntry(ZipEntry("${sel ?: "AnNote"}.txt")); z.write(et.text.toString().toByteArray()); z.closeEntry(); File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { w -> z.putNextEntry(ZipEntry("$sel.wav")); w.inputStream().use { it.copyTo(z) }; z.closeEntry() } } } } catch (_: Exception) {}
+              }
+
+              override fun onCreate(b: Bundle?) {
+                  super.onCreate(b)
+                  try {
+                      val bg = Color.parseColor("#0B0B0D"); val card = Color.parseColor("#16161A"); val org = Color.parseColor("#FF6600")
+                      val sc = ScrollView(this).apply { setBackgroundColor(bg); fitsSystemWindows = true }
+                      val rt = LinearLayout(this).apply { orientation = 1; setPadding(40, 40, 40, 60) }
+                      fun btn(t: String, c: Int, fn: () -> Unit) = Button(this).apply { text = t; isAllCaps = false; setTextColor(Color.WHITE); background = GradientDrawable().apply { setColor(c); cornerRadius = 48f }; setOnClickListener { fn() } }
+                      fun mail() { try { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:andruhapes@gmail.com"))) } catch (_: Exception) { (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("email", "andruhapes@gmail.com")); Toast.makeText(this, "Почта скопирована: andruhapes@gmail.com", Toast.LENGTH_LONG).show() } }
+                      rt.addView(TextView(this).apply { text = "AnNote"; textSize = 28f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) })
+                      st = TextView(this).apply { textSize = 14f; setTextColor(org); setPadding(0, 8, 0, 20) }; rt.addView(st)
+                      rt.addView(btn("Модель 0.22 (45 МБ)", card) { large = false; dl() })
+                      rt.addView(btn("Модель 0.42 (1.8 ГБ)", card) { large = true; dl() })
+                      rt.addView(btn("Выбрать ZIP модели с телефона", card) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*" }, 1) })
+                      bRec = btn("● Запись", org) { if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startForegroundService(Intent(this, RecService::class.java).setAction(if (rec) "STOP" else "START")) else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 9) }; rt.addView(bRec)
+                      et = EditText(this).apply { hint = "Текст..."; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE); minLines = 5; setBackgroundColor(card); setPadding(24, 24, 24, 24) }; rt.addView(et)
+                      val row = LinearLayout(this)
+                      row.addView(btn("▶", card) { File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { f -> mp?.release(); mp = MediaPlayer().apply { setDataSource(f.absolutePath); prepare(); playbackParams = PlaybackParams().setSpeed(spds[si]); start() } } })
+                      bSpd = btn("1.0x", card) { si = (si + 1) % spds.size; bSpd.text = "${spds[si]}x"; if (mp?.isPlaying == true) mp?.playbackParams = PlaybackParams().setSpeed(spds[si]) }; row.addView(bSpd)
+                      row.addView(btn(".TXT", card) { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { type = "text/plain"; putExtra(Intent.EXTRA_TITLE, "${sel ?: "AnNote"}.txt") }, 2) })
+                      row.addView(btn("ZIP", org) { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { type = "application/zip"; putExtra(Intent.EXTRA_TITLE, "${sel ?: "AnNote"}.zip") }, 3) })
+                      rt.addView(row); ll = LinearLayout(this).apply { orientation = 1 }; rt.addView(ll)
+                      rt.addView(TextView(this).apply { text = "© 2026 Andrey Kozlov. Все права защищены.\\nandruhapes@gmail.com"; setTextColor(Color.GRAY); textSize = 12f; gravity = Gravity.CENTER; setPadding(0, 30, 0, 0); setOnClickListener { mail() } })
+                      sc.addView(rt); setContentView(sc); updSt(); updList()
+                      window.decorView.post { if (!getSharedPreferences("an", 0).getBoolean("ok", false)) AlertDialog.Builder(this).setTitle("AnNote • Правовая информация").setMessage("Приложение предоставляется «КАК ЕСТЬ» («AS IS»). Установка и использование осуществляются пользователем на свой страх и риск. Автор не несёт ответственности за любые убытки.\\n\\n© 2026 Andrey Kozlov\\nandruhapes@gmail.com").setNeutralButton("Почта") { _, _ -> mail() }.setPositiveButton("Принять") { _, _ -> getSharedPreferences("an", 0).edit().putBoolean("ok", true).apply() }.show() }
+                  } catch (e: Throwable) {
+                      setContentView(TextView(this).apply { text = "Ошибка старта: ${e.stackTraceToString()}"; setTextColor(Color.RED); setPadding(30, 60, 30, 30) })
+                  }
+              }
+
+              override fun onResume() { super.onResume(); if (Build.VERSION.SDK_INT >= 33) registerReceiver(rcv, IntentFilter("AN_UPD"), RECEIVER_NOT_EXPORTED) else registerReceiver(rcv, IntentFilter("AN_UPD")) }
+              override fun onPause() { super.onPause(); try { unregisterReceiver(rcv) } catch (_: Exception) {} }
+              private fun updSt() { val ok = File(filesDir, "model/am").exists(); st.text = if (ok) "● Модель активна (оффлайн готов)" else "Модель не установлена" }
+              private fun dl() = thread {
+                  runOnUiThread { st.text = "Загрузка..." }
+                  val u1 = "https://" + "https://alphacephei.com"
+                  val u2 = "https://" + "huggingface.co/localstack/vosk-models/resolve/main/vosk-model-small-ru-0.22.zip"
+                  try {
+                      var c = if (large) u1 else u2
+                      repeat(5) {
+                          val cn = (URL(c).openConnection() as HttpURLConnection).apply { instanceFollowRedirects = false }
+                          if (cn.responseCode in 301..308) { c = cn.getHeaderField("Location"); cn.disconnect() }
+                          else { unpack(cn.inputStream); return@thread }
+                      }
+                  } catch (e: Exception) { runOnUiThread { st.text = "Ошибка: ${e.message}" } }
+              }
+              private fun unpack(inp: InputStream) {
+                  val t = File(filesDir, "tmp").apply { deleteRecursively(); mkdirs() }
+                  ZipInputStream(BufferedInputStream(inp)).use { z ->
+                      var e = z.nextEntry
+                      while (e != null) {
+                          val f = File(t, e.name)
+                          if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); FileOutputStream(f).use { z.copyTo(it) } }
+                          z.closeEntry(); e = z.nextEntry
+                      }
+                  }
+                  fun find(d: File): File? = if (File(d, "am").exists()) d else d.listFiles()?.filter { it.isDirectory }?.firstNotNullOfOrNull { find(it) }
+                  find(t)?.let { r -> File(filesDir, "model").apply { deleteRecursively(); r.copyTo(this, true) } }
+                  t.deleteRecursively(); runOnUiThread { updSt() }
+              }
+              private fun updList() {
+                  ll.removeAllViews()
+                  File(filesDir, "records").listFiles { f -> f.extension == "txt" }?.sortedByDescending { it.lastModified() }?.forEach { f ->
+                      val n = f.nameWithoutExtension; if (sel == null) sel = n
+                      val r = LinearLayout(this)
+                      r.addView(TextView(this).apply { text = "$n: ${f.readText().take(40)}"; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { sel = n; et.setText(f.readText()) } })
+                      r.addView(Button(this).apply { text = "✕"; setOnClickListener { f.delete(); File(filesDir, "records/$n.wav").delete(); updList() } })
+                      ll.addView(r)
+                  }
+              }
+          }
           EOF
           sed -i 's|alphacephei\.com"|https://alphacephei.com"|g' src/settings.gradle.kts
           sed -i 's|http://android\.com|http://android.com|g' src/app/src/main/AndroidManifest.xml src/app/src/main/res/drawable/*.xml src/app/src/main/res/mipmap-anydpi-v26/*.xml
