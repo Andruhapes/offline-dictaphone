@@ -288,7 +288,7 @@ jobs:
           }
           EOF
           python3 - << 'PY'
-          import xml.eree.ElementTree as ET
+          import xml.etree.ElementTree as ET
           ns_a = "http://schemas." + "andr" + "https://oid.com" + "andr" + "oid"
           ns_t = "http://schemas." + "andr" + "https://oid.com"
           ET.register_namespace("android", ns_a)
