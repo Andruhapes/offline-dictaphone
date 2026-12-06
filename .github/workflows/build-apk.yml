@@ -235,6 +235,24 @@ jobs:
           sed -i 's|alphacephei\.com"|https://alphacephei.com"|g' src/settings.gradle.kts
           sed -i 's|http://android\.com|http://android.com|g' src/app/src/main/AndroidManifest.xml src/app/src/main/res/drawable/*.xml src/app/src/main/res/mipmap-anydpi-v26/*.xml
           cat src/app/src/main/AndroidManifest.xml
+                    python3 - << 'PY'
+          import re
+          u = "http://" + "schemas." + "android.com/" + "apk/res/android"
+          t = "http://" + "schemas." + "android.com/" + "tools"
+          v = "https://" + "https://alphacephei.com" + "maven/"
+          for p in ["src/app/src/main/AndroidManifest.xml",
+                    "src/app/src/main/res/drawable/ic_bg.xml",
+                    "src/app/src/main/res/drawable/ic_fg.xml",
+                    "src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+                    "src/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml"]:
+              s = open(p).read()
+              s = re.sub(r'xmlns:android="[^"]+"', f'xmlns:android="{u}"', s)
+              s = re.sub(r'xmlns:tools="[^"]+"', f'xmlns:tools="{t}"', s)
+              open(p, "w").write(s)
+          s2 = open("src/settings.gradle.kts").read()
+          s2 = re.sub(r'uri\("[^"]*alphacephei[^"]*"\)', f'uri("{v}")', s2)
+          open("src/settings.gradle.kts", "w").write(s2)
+          PY
           cd src && zip -r ../AnNote-android15-v14.zip .
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
