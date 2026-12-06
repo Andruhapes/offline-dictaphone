@@ -183,7 +183,7 @@ jobs:
           }
           """)
           PY
-                              python3 - << 'PY'
+                    python3 - << 'PY'
           a = "android:"
           h = "http://" + "https://android.com"
           m1 = f'xmlns:android="{h}apk/res/android"'
