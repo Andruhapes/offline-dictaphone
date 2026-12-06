@@ -1,4 +1,4 @@
-name: Build AnNote v14
+name: Build AnNote v14 Release
 on:
   push:
     branches: [ "main", "master" ]
@@ -8,83 +8,77 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Step 1 Base
+      - name: Generate Project
         run: |
-          rm -rf src && mkdir -p src/app/src/main/java/com/annote/app src/app/src/main/res/drawable src/app/src/main/res/mipmap-anydpi-v26
-          cat << 'EOF' > src/LICENSE
+          python3 - << 'PY'
+          import os, shutil, struct, zlib
+
+          shutil.rmtree("src", ignore_errors=True)
+          dirs = [
+              "src/app/src/main/java/com/annote/app",
+              "src/app/src/main/res/drawable",
+              "src/app/src/main/res/mipmap-anydpi-v26"
+          ]
+          for d in dirs:
+              os.makedirs(d, exist_ok=True)
+
+          def w(path, text):
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(text.strip() + "\n")
+
+          w("src/LICENSE", """
           MIT License
           Copyright (c) 2026 Andrey Kozlov (andruhapes@gmail.com)
           Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
           The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
           THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-          EOF
-          cat << 'EOF' > src/settings.gradle.kts
+          """)
+
+          w("src/settings.gradle.kts", """
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral(); maven { url = uri("https://alphacephei.com") } } }
-          rootProject.name = "AnNote"; include(":app")
-          EOF
-          cat << 'EOF' > src/build.gradle.kts
-          plugins { id("com.android.application") version "8.5.2" apply false; id("org.jetbrains.kotlin.android") version "1.9.24" apply false }
-          EOF
-          cat << 'EOF' > src/gradle.properties
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          android.useAndroidX=true
-          EOF
-      - name: Step 2 Icons and Manifest
-        run: |
-          cat << 'EOF' > src/app/build.gradle.kts
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral(); maven { url = uri("https://alphacephei.com") } }
+          }
+          rootProject.name = "AnNote"
+          include(":app")
+          """)
+
+          w("src/build.gradle.kts", """
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          """)
+
+          w("src/gradle.properties", "org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true")
+
+          w("src/app/build.gradle.kts", """
           plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
           android {
-              namespace = "com.annote.app"; compileSdk = 35
+              namespace = "com.annote.app"
+              compileSdk = 35
               defaultConfig { applicationId = "com.annote.app"; minSdk = 26; targetSdk = 35; versionCode = 14; versionName = "14.0" }
               compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
               kotlinOptions { jvmTarget = "17" }
           }
           dependencies {
-              implementation("androidx.core:core-ktx:1.13.1"); implementation("androidx.appcompat:appcompat:1.7.0")
-              implementation("com.google.android.material:material:1.12.0"); implementation("net.java.dev.jna:jna:5.14.0@aar"); implementation("com.alphacephei:vosk-android:0.3.47@aar")
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+              implementation("net.java.dev.jna:jna:5.14.0@aar")
+              implementation("com.alphacephei:vosk-android:0.3.47@aar")
           }
-          EOF
-                              python3 - << 'PY'
+          """)
           a = "android:"
-          p = a + 'name="android.permission.'
-          ps = ["INTERNET","RECORD_AUDIO","FOREGROUND_SERVICE","FOREGROUND_SERVICE_MICROPHONE","POST_NOTIFICATIONS"]
-          u = "".join(f'<uses-permission {p}{x}"/>' for x in ps)
-          ns = 'xmlns:android="http://android.com" xmlns:tools="http://android.com"'
-          app = (
-              f'<application {a}allowBackup="true" {a}icon="@mipmap/ic_launcher" '
-              f'{a}roundIcon="@mipmap/ic_launcher_round" {a}label="AnNote" '
-              f'{a}largeHeap="true" {a}theme="@style/Theme.Material3.Dark.NoActionBar" '
-              'tools:replace="android:allowBackup,android:label,android:theme">'
-          )
-          act = (
-              f'<activity {a}name=".MainActivity" {a}exported="true"><intent-filter>'
-              f'<action {a}name="android.intent.action.MAIN"/>'
-              f'<category {a}name="android.intent.category.LAUNCHER"/>'
-              '</intent-filter></activity>'
-          )
-          srv = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
-          open("src/app/src/main/AndroidManifest.xml", "w").write(f'<manifest {ns}>{u}{app}{act}{srv}</application></manifest>')
-          PY
-          
-          cat << 'EOF' > src/app/src/main/res/drawable/ic_fg.xml
-          <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#FFFFFF" android:pathData="M24,74 L36,34 L43,34 L55,74 L48.5,74 L39.5,43 L30.5,74 Z"/><path android:fillColor="#0B0B0D" android:pathData="M39.5,49 C41.4,49 43,50.6 43,52.5 L43,59.5 C43,61.4 41.4,63 39.5,63 C37.6,63 36,61.4 36,59.5 L36,52.5 C36,50.6 37.6,49 39.5,49 Z"/><path android:strokeColor="#0B0B0D" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M33.5,58.5 C33.5,62 36.2,65 39.5,65 C42.8,65 45.5,62 45.5,58.5 M39.5,65 L39.5,70 M36,70 L43,70"/><path android:fillColor="#FFFFFF" android:pathData="M60,74 L60,34 L66.5,34 L78,59 L78,34 L84,34 L84,74 L77.5,74 L66,49 L66,74 Z"/></vector>
-          EOF
-          cat << 'EOF' > src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-          <adaptive-icon xmlns:android="http://android.com"><background android:drawable="@drawable/ic_bg"/><foreground android:drawable="@drawable/ic_fg"/></adaptive-icon>
-          EOF
-          cp src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml src/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          cat << 'EOF' > src/app/src/main/AndroidManifest.xml
-          <manifest xmlns:android="http://android.com" xmlns:tools="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-              <application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="AnNote" android:largeHeap="true" android:theme="@style/Theme.Material3.Dark.NoActionBar" tools:replace="android:allowBackup,android:label,android:theme">
-                  <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
-                  <service android:name=".RecService" android:exported="false" android:foregroundServiceType="microphone"/>
-              </application>
-          </manifest>
-          EOF
-          python3 - << 'PY'
-          import zlib, struct, os
+          ns = f'xmlns:android="http://android.com"'
+          w("src/app/src/main/res/drawable/ic_bg.xml", f'<vector {ns} {a}width="108dp" {a}height="108dp" {a}viewportWidth="108" {a}viewportHeight="108"><path {a}fillColor="#FF6600" {a}pathData="M0,0h108v108h-108z"/></vector>')
+          w("src/app/src/main/res/drawable/ic_fg.xml", f'<vector {ns} {a}width="108dp" {a}height="108dp" {a}viewportWidth="108" {a}viewportHeight="108"><path {a}fillColor="#FFFFFF" {a}pathData="M24,74 L36,34 L43,34 L55,74 L48.5,74 L39.5,43 L30.5,74 Z"/><path {a}fillColor="#0B0B0D" {a}pathData="M39.5,49 C41.4,49 43,50.6 43,52.5 L43,59.5 C43,61.4 41.4,63 39.5,63 C37.6,63 36,61.4 36,59.5 L36,52.5 C36,50.6 37.6,49 39.5,49 Z"/><path {a}strokeColor="#0B0B0D" {a}strokeWidth="2.4" {a}strokeLineCap="round" {a}fillColor="#00000000" {a}pathData="M33.5,58.5 C33.5,62 36.2,65 39.5,65 C42.8,65 45.5,62 45.5,58.5 M39.5,65 L39.5,70 M36,70 L43,70"/><path {a}fillColor="#FFFFFF" {a}pathData="M60,74 L60,34 L66.5,34 L78,59 L78,34 L84,34 L84,74 L77.5,74 L66,49 L66,74 Z"/></vector>')
+
+          adapt = f'<adaptive-icon {ns}><background {a}drawable="@drawable/ic_bg"/><foreground {a}drawable="@drawable/ic_fg"/></adaptive-icon>'
+          w("src/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml", adapt)
+          w("src/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml", adapt)
+
           raw = bytearray()
           for y in range(192):
               raw.append(0)
@@ -92,8 +86,10 @@ jobs:
                   r, g, b = 255, 102, 0
                   if 52 <= y <= 140:
                       hw = int((y - 52) * 0.3)
-                      if abs(x - (66 - hw)) <= 5 or abs(x - (66 + hw)) <= 5 or 108 <= x <= 118 or 142 <= x <= 152 or abs(x - (113 + int((y - 52) * 0.386))) <= 5: r, g, b = 255, 255, 255
-                  if (61 <= x <= 71 and 90 <= y <= 114) or (64 <= x <= 68 and 114 <= y <= 130) or (58 <= x <= 74 and 128 <= y <= 132): r, g, b = 11, 11, 13
+                      if abs(x - (66 - hw)) <= 5 or abs(x - (66 + hw)) <= 5 or 108 <= x <= 118 or 142 <= x <= 152 or abs(x - (113 + int((y - 52) * 0.386))) <= 5:
+                          r, g, b = 255, 255, 255
+                  if (61 <= x <= 71 and 90 <= y <= 114) or (64 <= x <= 68 and 114 <= y <= 130) or (58 <= x <= 74 and 128 <= y <= 132):
+                      r, g, b = 11, 11, 13
                   raw.extend((r, g, b, 255))
           ch = lambda t, d: struct.pack("!I", len(d)) + t + d + struct.pack("!I", zlib.crc32(t + d) & 0xffffffff)
           png = b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack("!IIBBBBB", 192, 192, 8, 6, 0, 0, 0)) + ch(b"IDAT", zlib.compress(bytes(raw), 9)) + ch(b"IEND", b"")
@@ -101,10 +97,15 @@ jobs:
               os.makedirs(f"src/app/src/main/res/mipmap-{d}", exist_ok=True)
               open(f"src/app/src/main/res/mipmap-{d}/ic_launcher.png", "wb").write(png)
               open(f"src/app/src/main/res/mipmap-{d}/ic_launcher_round.png", "wb").write(png)
-          PY
-      - name: Step 3 Service
-        run: |
-          cat << 'EOF' > src/app/src/main/java/com/annote/app/RecService.kt
+
+          perms = "".join(f'<uses-permission {a}name="android.permission.{p}"/>' for p in ["INTERNET", "RECORD_AUDIO", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE", "POST_NOTIFICATIONS"])
+          tools = 'xmlns:tools="http://android.com" tools:replace="android:allowBackup,android:label,android:theme"'
+          app_tag = f'<application {a}allowBackup="true" {a}icon="@mipmap/ic_launcher" {a}roundIcon="@mipmap/ic_launcher_round" {a}label="AnNote" {a}largeHeap="true" {a}theme="@style/Theme.Material3.Dark.NoActionBar" {tools}>'
+          act_tag = f'<activity {a}name=".MainActivity" {a}exported="true"><intent-filter><action {a}name="android.intent.action.MAIN"/><category {a}name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
+          srv_tag = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
+          w("src/app/src/main/AndroidManifest.xml", f'<manifest {ns}>{perms}{app_tag}{act_tag}{srv_tag}</application></manifest>')
+
+          w("src/app/src/main/java/com/annote/app/RecService.kt", """
           package com.annote.app
           import android.app.*; import android.content.Intent; import android.content.pm.ServiceInfo; import android.media.*; import android.os.*; import androidx.core.app.NotificationCompat; import kotlinx.coroutines.*; import org.json.JSONObject; import org.vosk.*; import java.io.*; import java.text.SimpleDateFormat; import java.util.*
           class RecService : Service() {
@@ -140,10 +141,8 @@ jobs:
               }
               override fun onDestroy() { rec = false; sc.cancel(); super.onDestroy() }
           }
-          EOF
-      - name: Step 4 Activity and Build
-        run: |
-          cat << 'EOF' > src/app/src/main/java/com/annote/app/MainActivity.kt
+          """)
+          w("src/app/src/main/java/com/annote/app/MainActivity.kt", """
           package com.annote.app
           import android.Manifest; import android.app.AlertDialog; import android.content.*; import android.content.pm.PackageManager; import android.graphics.*; import android.graphics.drawable.GradientDrawable; import android.media.*; import android.net.Uri; import android.os.*; import android.view.*; import android.widget.*; import androidx.activity.result.contract.ActivityResultContracts; import androidx.appcompat.app.AppCompatActivity; import androidx.core.content.ContextCompat; import androidx.lifecycle.lifecycleScope; import kotlinx.coroutines.*; import java.io.*; import java.net.*; import java.util.zip.*
           class MainActivity : AppCompatActivity() {
@@ -183,8 +182,8 @@ jobs:
               private fun unpack(inp: InputStream) { val t = File(filesDir, "tmp").apply { deleteRecursively(); mkdirs() }; ZipInputStream(BufferedInputStream(inp)).use { z -> var e = z.nextEntry; while (e != null) { val f = File(t, e.name); if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); FileOutputStream(f).use { z.copyTo(it) } }; z.closeEntry(); e = z.nextEntry } }; fun find(d: File): File? = if (File(d, "am").exists()) d else d.listFiles()?.filter { it.isDirectory }?.firstNotNullOfOrNull { find(it) }; find(t)?.let { r -> File(filesDir, "model").apply { deleteRecursively(); r.copyTo(this, true) } }; t.deleteRecursively(); runOnUiThread { updSt() } }
               private fun updList() { ll.removeAllViews(); File(filesDir, "records").listFiles { f -> f.extension == "txt" }?.sortedByDescending { it.lastModified() }?.forEach { f -> val n = f.nameWithoutExtension; if (sel == null) sel = n; val r = LinearLayout(this); r.addView(TextView(this).apply { text = "$n: ${f.readText().take(40)}"; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { sel = n; et.setText(f.readText()) } }); r.addView(Button(this).apply { text = "✕"; setOnClickListener { f.delete(); File(filesDir, "records/$n.wav").delete(); updList() } }); ll.addView(r) } }
           }
-          EOF
-          echo "PG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIgeG1sbnM6dG9vbHM9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL3Rvb2xzIj48dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLklOVEVSTkVUIi8+PHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5SRUNPUkRfQVVESU8iLz48dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLkZPUkVHUk9VTkRfU0VSVklDRSIvPjx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZC5uYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uRk9SRUdST1VORF9TRVJWSUNFX01JQ1JPUEhPTkUiLz48dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLlBPU1RfTk9USUZJQ0FUSU9OUyIvPjxhcHBsaWNhdGlvbiBhbmRyb2lkOmFsbG93QmFja3VwPSJ0cnVlIiBhbmRyb2lkOmljb249IkBtaXBtYXAvaWNfbGF1bmNoZXIiIGFuZHJvaWQ6cm91bmRJY29uPSJAbWlwbWFwL2ljX2xhdW5jaGVyX3JvdW5kIiBhbmRyb2lkOmxhYmVsPSJBbk5vdGUiIGFuZHJvaWQ6bGFyZ2VIZWFwPSJ0cnVlIiBhbmRyb2lkOnRoZW1lPSJAc3R5bGUvVGhlbWUuTWF0ZXJpYWwzLkRhcmsuTm9BY3Rpb25CYXIiIHRvb2xzOnJlcGxhY2U9ImFuZHJvaWQ6YWxsb3dCYWNrdXAsYW5kcm9pZDpsYWJlbCxhbmRyb2lkOnRoZW1lIj48YWN0aXZpdHkgYW5kcm9pZDpuYW1lPSIuTWFpbkFjdGl2aXR5IiBhbmRyb2lkOmV4cG9ydGVkPSJ0cnVlIj48aW50ZW50LWZpbHRlcj48YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLk1BSU4iLz48Y2F0ZWdvcnkgYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5jYXRlZ29yeS5MQVVOQ0hFUiIvPjwvaW50ZW50LWZpbHRlcj48L2FjdGl2aXR5PjxzZXJ2aWNlIGFuZHJvaWQ6bmFtZT0iLlJlY1NlcnZpY2UiIGFuZHJvaWQ6ZXhwb3J0ZWQ9ImZhbHNlIiBhbmRyb2lkOmZvcmVncm91bmRTZXJ2aWNlVHlwZT0ibWljcm9waG9uZSIvPjwvYXBwbGljYXRpb24+PC9tYW5pZmVzdD4=" | base64 -d > src/app/src/main/AndroidManifest.xml
+          """)
+          PY
           cd src && zip -r ../AnNote-android15-v14.zip .
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
@@ -197,4 +196,3 @@ jobs:
         with: { name: AnNote-android15-v14, path: AnNote-android15-v14.zip }
       - uses: actions/upload-artifact@v4
         with: { name: AnNote-v14-debug, path: src/app/build/outputs/apk/debug/app-debug.apk }
-        
