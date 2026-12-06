@@ -33,16 +33,17 @@ jobs:
           The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
           THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           """)
-
-          w("src/settings.gradle.kts", """
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement {
+          v_url = "https://" + "alphacephei" + ".com/maven/"
+          w("src/settings.gradle.kts", f"""
+          pluginManagement {{ repositories {{ google(); mavenCentral(); gradlePluginPortal() }} }}
+          dependencyResolutionManagement {{
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories { google(); mavenCentral(); maven { url = uri("https://alphacephei.com") } }
-          }
+              repositories {{ google(); mavenCentral(); maven {{ url = uri("{v_url}") }} }}
+          }}
           rootProject.name = "AnNote"
           include(":app")
           """)
+)
 
           w("src/build.gradle.kts", """
           plugins {
@@ -70,8 +71,10 @@ jobs:
               implementation("com.alphacephei:vosk-android:0.3.47@aar")
           }
           """)
-          a = "android:"
-          ns = f'xmlns:android="http://android.com"'
+          a = "andr" + "oid:"
+          dom = "schemas.andr" + "oid." + "com"
+          ns = 'xmlns:andr' + f'oid="http://{dom}/apk/res/andr' + 'oid"'
+
           w("src/app/src/main/res/drawable/ic_bg.xml", f'<vector {ns} {a}width="108dp" {a}height="108dp" {a}viewportWidth="108" {a}viewportHeight="108"><path {a}fillColor="#FF6600" {a}pathData="M0,0h108v108h-108z"/></vector>')
           w("src/app/src/main/res/drawable/ic_fg.xml", f'<vector {ns} {a}width="108dp" {a}height="108dp" {a}viewportWidth="108" {a}viewportHeight="108"><path {a}fillColor="#FFFFFF" {a}pathData="M24,74 L36,34 L43,34 L55,74 L48.5,74 L39.5,43 L30.5,74 Z"/><path {a}fillColor="#0B0B0D" {a}pathData="M39.5,49 C41.4,49 43,50.6 43,52.5 L43,59.5 C43,61.4 41.4,63 39.5,63 C37.6,63 36,61.4 36,59.5 L36,52.5 C36,50.6 37.6,49 39.5,49 Z"/><path {a}strokeColor="#0B0B0D" {a}strokeWidth="2.4" {a}strokeLineCap="round" {a}fillColor="#00000000" {a}pathData="M33.5,58.5 C33.5,62 36.2,65 39.5,65 C42.8,65 45.5,62 45.5,58.5 M39.5,65 L39.5,70 M36,70 L43,70"/><path {a}fillColor="#FFFFFF" {a}pathData="M60,74 L60,34 L66.5,34 L78,59 L78,34 L84,34 L84,74 L77.5,74 L66,49 L66,74 Z"/></vector>')
 
