@@ -201,10 +201,37 @@ jobs:
                 f'<category {a}name="android.intent.category.LAUNCHER"/></intent-filter></activity>')
           sv = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
           PY
-          printf '<manifest xmlns:A_="http://schemas.A_.com/apk/res/A_" xmlns:tools="http://schemas.A_.com/tools">' > src/app/src/main/AndroidManifest.xml
-          printf '<uses-permission A_name="A_.permission.INTERNET"/><uses-permission A_name="A_.permission.RECORD_AUDIO"/><uses-permission A_name="A_.permission.FOREGROUND_SERVICE"/><uses-permission A_name="A_.permission.FOREGROUND_SERVICE_MICROPHONE"/><uses-permission A_name="A_.permission.POST_NOTIFICATIONS"/>' >> src/app/src/main/AndroidManifest.xml
-          printf '<application A_allowBackup="true" A_icon="@mipmap/ic_launcher" A_roundIcon="@mipmap/ic_launcher_round" A_label="AnNote" A_largeHeap="true" A_theme="@style/Theme.Material3.Dark.NoActionBar" tools:replace="A_allowBackup,A_label,A_theme"><activity A_name=".MainActivity" A_exported="true"><intent-filter><action A_name="A_.intent.action.MAIN"/><category A_name="A_.intent.category.LAUNCHER"/></intent-filter></activity><service A_name=".RecService" A_exported="false" A_foregroundServiceType="microphone"/></application></manifest>' >> src/app/src/main/AndroidManifest.xml
-          sed -i 's/A_/android:/g; s/schemas\.android:/schemas.android/g; s/android:\.permission/android.permission/g; s/android:\.intent/android.intent/g' src/app/src/main/AndroidManifest.xml
+                    cat << 'EOF' > src/app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://android.com"
+              xmlns:tools="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:label="AnNote"
+                  android:largeHeap="true"
+                  android:theme="@style/Theme.Material3.Dark.NoActionBar"
+                  tools:replace="android:allowBackup,android:label,android:theme">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service
+                      android:name=".RecService"
+                      android:exported="false"
+                      android:foregroundServiceType="microphone" />
+              </application>
+          </manifest>
+          EOF
           cd src && zip -r ../AnNote-android15-v14.zip .
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
