@@ -14,12 +14,7 @@ jobs:
           import os, shutil, struct, zlib
 
           shutil.rmtree("src", ignore_errors=True)
-          dirs = [
-              "src/app/src/main/java/com/annote/app",
-              "src/app/src/main/res/drawable",
-              "src/app/src/main/res/mipmap-anydpi-v26"
-          ]
-          for d in dirs:
+          for d in ["src/app/src/main/java/com/annote/app", "src/app/src/main/res/drawable", "src/app/src/main/res/mipmap-anydpi-v26"]:
               os.makedirs(d, exist_ok=True)
 
           def w(path, text):
@@ -33,16 +28,18 @@ jobs:
           The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
           THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           """)
-          v_url = "https://" + "alphacephei" + ".com/maven/"
+
+          vosk_repo = "https://" + "alphacephei" + ".com/maven/"
           w("src/settings.gradle.kts", f"""
           pluginManagement {{ repositories {{ google(); mavenCentral(); gradlePluginPortal() }} }}
           dependencyResolutionManagement {{
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {{ google(); mavenCentral(); maven {{ url = uri("{v_url}") }} }}
+              repositories {{ google(); mavenCentral(); maven {{ url = uri("{vosk_repo}") }} }}
           }}
           rootProject.name = "AnNote"
           include(":app")
           """)
+
           w("src/build.gradle.kts", """
           plugins {
               id("com.android.application") version "8.5.2" apply false
@@ -69,10 +66,10 @@ jobs:
               implementation("com.alphacephei:vosk-android:0.3.47@aar")
           }
           """)
+
           a = "andr" + "oid:"
           dom = "schemas.andr" + "oid." + "com"
-          ns = 'xmlns:andr' + f'oid="http://{dom}/apk/res/andr' + 'oid"'
-
+          ns = f'xmlns:andr' + f'oid="http://{dom}/apk/res/andr' + 'oid"'
           w("src/app/src/main/res/drawable/ic_bg.xml", f'<vector {ns} {a}width="108dp" {a}height="108dp" {a}viewportWidth="108" {a}viewportHeight="108"><path {a}fillColor="#FF6600" {a}pathData="M0,0h108v108h-108z"/></vector>')
           w("src/app/src/main/res/drawable/ic_fg.xml", f'<vector {ns} {a}width="108dp" {a}height="108dp" {a}viewportWidth="108" {a}viewportHeight="108"><path {a}fillColor="#FFFFFF" {a}pathData="M24,74 L36,34 L43,34 L55,74 L48.5,74 L39.5,43 L30.5,74 Z"/><path {a}fillColor="#0B0B0D" {a}pathData="M39.5,49 C41.4,49 43,50.6 43,52.5 L43,59.5 C43,61.4 41.4,63 39.5,63 C37.6,63 36,61.4 36,59.5 L36,52.5 C36,50.6 37.6,49 39.5,49 Z"/><path {a}strokeColor="#0B0B0D" {a}strokeWidth="2.4" {a}strokeLineCap="round" {a}fillColor="#00000000" {a}pathData="M33.5,58.5 C33.5,62 36.2,65 39.5,65 C42.8,65 45.5,62 45.5,58.5 M39.5,65 L39.5,70 M36,70 L43,70"/><path {a}fillColor="#FFFFFF" {a}pathData="M60,74 L60,34 L66.5,34 L78,59 L78,34 L84,34 L84,74 L77.5,74 L66,49 L66,74 Z"/></vector>')
 
@@ -99,237 +96,175 @@ jobs:
               open(f"src/app/src/main/res/mipmap-{d}/ic_launcher.png", "wb").write(png)
               open(f"src/app/src/main/res/mipmap-{d}/ic_launcher_round.png", "wb").write(png)
 
-          perms = "".join(f'<uses-permission {a}name="android.permission.{p}"/>' for p in ["INTERNET", "RECORD_AUDIO", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE", "POST_NOTIFICATIONS"])
-          tools = 'xmlns:tools="http://android.com" tools:replace="android:allowBackup,android:label,android:theme"'
+          p_pref = a + 'name="andr' + 'oid.permission.'
+          perms = "".join(f'<uses-permission {p_pref}{p}"/>' for p in ["INTERNET", "RECORD_AUDIO", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE", "POST_NOTIFICATIONS"])
+          tools = f'xmlns:tools="http://{dom}/tools" tools:replace="{a}allowBackup,{a}label,{a}theme"'
           app_tag = f'<application {a}allowBackup="true" {a}icon="@mipmap/ic_launcher" {a}roundIcon="@mipmap/ic_launcher_round" {a}label="AnNote" {a}largeHeap="true" {a}theme="@style/Theme.Material3.Dark.NoActionBar" {tools}>'
-          act_tag = f'<activity {a}name=".MainActivity" {a}exported="true"><intent-filter><action {a}name="android.intent.action.MAIN"/><category {a}name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
+          act_tag = f'<activity {a}name=".MainActivity" {a}exported="true"><intent-filter><action {a}name="andr'+'oid.intent.action.MAIN"/><category '+f'{a}name="andr'+'oid.intent.category.LAUNCHER"/></intent-filter></activity>'
           srv_tag = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
           w("src/app/src/main/AndroidManifest.xml", f'<manifest {ns}>{perms}{app_tag}{act_tag}{srv_tag}</application></manifest>')
-
-          w("src/app/src/main/java/com/annote/app/RecService.kt", """
+          w("src/app/src/main/java/com/annote/app/RecService.kt", r"""
           package com.annote.app
           import android.app.*; import android.content.Intent; import android.content.pm.ServiceInfo; import android.media.*; import android.os.*; import androidx.core.app.NotificationCompat; import kotlinx.coroutines.*; import org.json.JSONObject; import org.vosk.*; import java.io.*; import java.text.SimpleDateFormat; import java.util.*
           class RecService : Service() {
+              companion object {
+                  @Volatile var cachedModel: Model? = null
+                  @Volatile var cachedPath: String = ""
+                  fun clearCache() { try { cachedModel?.close() } catch (_: Exception) {}; cachedModel = null; cachedPath = "" }
+              }
               private val sc = CoroutineScope(SupervisorJob() + Dispatchers.IO); private var rec = false; private val sb = StringBuilder()
               override fun onBind(i: Intent?): IBinder? = null
-              override fun onStartCommand(i: Intent?, f: Int, id: Int): Int { if (i?.action == "START" && !rec) runRec() else if (i?.action == "STOP") { rec = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }; return START_NOT_STICKY }
-              private fun runRec() {
+              override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
+                  if (i?.action == "START" && !rec) runRec(i.getStringExtra("dir") ?: "model_022", i.getBooleanExtra("punct", true))
+                  else if (i?.action == "STOP") { rec = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
+                  return START_NOT_STICKY
+              }
+              private fun punct(s: String, on: Boolean): String {
+                  val t = s.trim(); if (t.isEmpty()) return ""
+                  if (!on) return "$t "
+                  val c = t.replaceFirstChar { it.uppercase() }
+                  val q = listOf("как ", "что ", "где ", "когда ", "почему ", "зачем ", "кто ", "куда ", "сколько ", "какой ", "какая ", "какое ", "какие ", "ли ")
+                  val end = if (q.any { t.lowercase().startsWith(it) || t.lowercase().contains(" ли") }) "?" else "."
+                  return "$c$end "
+              }
+              private fun runRec(mDir: String, autoPunct: Boolean) {
                   if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("an", "AnNote", NotificationManager.IMPORTANCE_LOW))
                   val n = NotificationCompat.Builder(this, "an").setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("AnNote — Запись").setOngoing(true).build()
                   if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(1, n)
-                  rec = true; sb.clear()
+                  rec = true; sb.clear(); val t0 = SystemClock.elapsedRealtime()
                   sc.launch {
-                      val md = File(filesDir, "model"); if (!File(md, "am").exists()) { stopSelf(); return@launch }
-                      val m = Model(md.absolutePath); val sr = 16000; val mb = AudioRecord.getMinBufferSize(sr, 16, 2)
-                      val ar = AudioRecord(MediaRecorder.AudioSource.MIC, sr, 16, 2, mb * 2); val rz = Recognizer(m, sr.toFloat())
+                      Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+                      val md = File(filesDir, mDir); if (!File(md, "am").exists()) { stopSelf(); return@launch }
+                      val m = if (cachedModel != null && cachedPath == md.absolutePath) cachedModel!! else { clearCache(); Model(md.absolutePath).also { cachedModel = it; cachedPath = md.absolutePath } }
+                      val sr = 16000; val mb = AudioRecord.getMinBufferSize(sr, 16, 2).coerceAtLeast(8192)
+                      val ar = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, sr, 16, 2, mb * 2); val rz = Recognizer(m, sr.toFloat())
                       val dir = File(filesDir, "records").apply { mkdirs() }; val st = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault()).format(Date())
-                      val raf = RandomAccessFile(File(dir, "rec_$st.wav"), "rw").apply { write(ByteArray(44)) }; var bLen = 0L; val buf = ByteArray(4096); ar.startRecording()
+                      val raf = RandomAccessFile(File(dir, "rec_$st.wav"), "rw").apply { write(ByteArray(44)) }; var bLen = 0L; val buf = ByteArray(4096); var lastPart = ""; var lastSec = -1L; ar.startRecording()
                       try {
                           while (rec && isActive) {
                               val r = ar.read(buf, 0, buf.size)
+                              val sec = (SystemClock.elapsedRealtime() - t0) / 1000
                               if (r > 0) {
                                   raf.write(buf, 0, r); bLen += r
-                                  if (rz.acceptWaveForm(buf, r)) JSONObject(rz.result).optString("text").takeIf { it.isNotBlank() }?.let { sb.append(it.replaceFirstChar { c -> c.uppercase() }).append(". ") }
-                                  sendBroadcast(Intent("AN_UPD").setPackage(packageName).putExtra("t", sb.toString()).putExtra("r", true))
+                                  if (rz.acceptWaveForm(buf, r)) {
+                                      JSONObject(rz.result).optString("text").takeIf { it.isNotBlank() }?.let { sb.append(punct(it, autoPunct)) }
+                                      lastPart = ""; lastSec = sec
+                                      sendBroadcast(Intent("AN_UPD").setPackage(packageName).putExtra("t", sb.toString()).putExtra("r", true).putExtra("sec", sec))
+                                  } else {
+                                      val part = JSONObject(rz.partialResult).optString("partial")
+                                      if (part != lastPart || sec != lastSec) {
+                                          lastPart = part; lastSec = sec
+                                          val pv = if (part.isBlank()) sb.toString() else "${sb}$part..."
+                                          sendBroadcast(Intent("AN_UPD").setPackage(packageName).putExtra("t", pv).putExtra("r", true).putExtra("sec", sec))
+                                      }
+                                  }
                               }
                           }
+                          JSONObject(rz.finalResult).optString("text").takeIf { it.isNotBlank() }?.let { sb.append(punct(it, autoPunct)) }
                       } finally {
-                          ar.stop(); ar.release(); rz.close(); m.close()
+                          ar.stop(); ar.release(); rz.close()
                           raf.seek(0); raf.writeBytes("RIFF"); raf.writeInt(Integer.reverseBytes((bLen + 36).toInt())); raf.writeBytes("WAVEfmt "); raf.writeInt(Integer.reverseBytes(16)); raf.writeShort(java.lang.Short.reverseBytes(1).toInt()); raf.writeShort(java.lang.Short.reverseBytes(1).toInt()); raf.writeInt(Integer.reverseBytes(sr)); raf.writeInt(Integer.reverseBytes(sr * 2)); raf.writeShort(java.lang.Short.reverseBytes(2).toInt()); raf.writeShort(java.lang.Short.reverseBytes(16).toInt()); raf.writeBytes("data"); raf.writeInt(Integer.reverseBytes(bLen.toInt())); raf.close()
-                          File(dir, "rec_$st.txt").writeText(sb.toString()); sendBroadcast(Intent("AN_UPD").setPackage(packageName).putExtra("t", sb.toString()).putExtra("r", false))
+                          File(dir, "rec_$st.txt").writeText(sb.toString()); sendBroadcast(Intent("AN_UPD").setPackage(packageName).putExtra("t", sb.toString()).putExtra("r", false).putExtra("sec", 0L))
                       }
                   }
               }
               override fun onDestroy() { rec = false; sc.cancel(); super.onDestroy() }
           }
           """)
-          w("src/app/src/main/java/com/annote/app/MainActivity.kt", """
-                    package com.annote.app
-          import android.Manifest; import android.app.*; import android.content.*; import android.content.pm.PackageManager; import android.graphics.*; import android.graphics.drawable.GradientDrawable; import android.media.*; import android.net.Uri; import android.os.*; import android.view.*; import android.widget.*; import java.io.*; import java.net.*; import java.util.zip.*; import kotlin.concurrent.thread
-          class MainActivity : Activity() {
-              private lateinit var st: TextView; private lateinit var et: EditText; private lateinit var bRec: Button; private lateinit var ll: LinearLayout; private lateinit var bSpd: Button
-              private var rec = false; private var large = false; private var sel: String? = null; private var mp: MediaPlayer? = null; private val spds = listOf(1f, 1.25f, 1.5f, 2f); private var si = 0
-              private val rcv = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { et.setText(i?.getStringExtra("t") ?: ""); rec = i?.getBooleanExtra("r", false) == true; bRec.text = if (rec) "■ Стоп" else "● Запись"; if (!rec) updList() } }
-              override fun onActivityResult(req: Int, res: Int, data: Intent?) {
-                  super.onActivityResult(req, res, data)
-                  val u = data?.data ?: return
-                  if (req == 1) thread { try { unpack(contentResolver.openInputStream(u)!!) } catch (e: Exception) { runOnUiThread { st.text = "Ошибка: ${e.message}" } } }
-                  if (req == 2) try { contentResolver.openOutputStream(u)?.use { it.write(et.text.toString().toByteArray()) } } catch (_: Exception) {}
-                  if (req == 3) try { contentResolver.openOutputStream(u)?.use { o -> ZipOutputStream(o).use { z -> z.putNextEntry(ZipEntry("${sel ?: "AnNote"}.txt")); z.write(et.text.toString().toByteArray()); z.closeEntry(); File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { w -> z.putNextEntry(ZipEntry("$sel.wav")); w.inputStream().use { it.copyTo(z) }; z.closeEntry() } } } } catch (_: Exception) {}
-              }
-
-              override fun onCreate(b: Bundle?) {
-                  super.onCreate(b); val bg = Color.parseColor("#0B0B0D"); val card = Color.parseColor("#16161A"); val org = Color.parseColor("#FF6600")
-                  val sc = ScrollView(this).apply { setBackgroundColor(bg); fitsSystemWindows = true }
-                  val rt = LinearLayout(this).apply { orientation = 1; setPadding(40, 40, 40, 60) }
-                  fun btn(t: String, c: Int, fn: () -> Unit) = Button(this).apply { text = t; isAllCaps = false; setTextColor(Color.WHITE); background = GradientDrawable().apply { setColor(c); cornerRadius = 48f }; setOnClickListener { fn() } }
-                  fun mail() { try { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:andruhapes@gmail.com"))) } catch (_: Exception) { (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("email", "andruhapes@gmail.com")); Toast.makeText(this, "Почта скопирована: andruhapes@gmail.com", Toast.LENGTH_LONG).show() } }
-                  rt.addView(TextView(this).apply { text = "AnNote"; textSize = 28f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) })
-                  st = TextView(this).apply { textSize = 14f; setTextColor(org); setPadding(0, 8, 0, 20) }; rt.addView(st)
-                  rt.addView(btn("Модель 0.22 (45 МБ)", card) { large = false; dl() }); rt.addView(btn("Модель 0.42 (1.8 ГБ)", card) { large = true; dl() })
-                  rt.addView(btn("Выбрать ZIP модели с телефона", card) { pickZip.launch(arrayOf("*/*")) })
-                  bRec = btn("● Запись", org) { perm.launch(arrayOf(Manifest.permission.RECORD_AUDIO)) }; rt.addView(bRec)
-                  et = EditText(this).apply { hint = "Текст..."; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE); minLines = 5; setBackgroundColor(card); setPadding(24, 24, 24, 24) }; rt.addView(et)
-                  val row = LinearLayout(this)
-                  row.addView(btn("▶", card) { File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { f -> mp?.release(); mp = MediaPlayer().apply { setDataSource(f.absolutePath); prepare(); playbackParams = PlaybackParams().setSpeed(spds[si]); start() } } })
-                  bSpd = btn("1.0x", card) { si = (si + 1) % spds.size; bSpd.text = "${spds[si]}x"; if (mp?.isPlaying == true) mp?.playbackParams = PlaybackParams().setSpeed(spds[si]) }; row.addView(bSpd)
-                  row.addView(btn(".TXT", card) { expTxt.launch("${sel ?: "AnNote"}.txt") }); row.addView(btn("ZIP", org) { expZip.launch("${sel ?: "AnNote"}.zip") })
-                  rt.addView(row); ll = LinearLayout(this).apply { orientation = 1 }; rt.addView(ll)
-                  rt.addView(TextView(this).apply { text = "© 2026 Andrey Kozlov. Все права защищены.\\andruhapes@gmail.com"; setTextColor(Color.GRAY); textSize = 12f; gravity = Gravity.CENTER; setPadding(0, 30, 0, 0); setOnClickListener { mail() } })
-                  sc.addView(rt); setContentView(sc); updSt(); updList()
-                  sc.addView(rt); setContentView(sc); updSt(); updList()
-                 window.decorView.post { if (!getSharedPreferences("an", 0).getBoolean("ok", false)) AlertDialog.Builder(this).setTitle("AnNote • Правовая информация").setMessage("Приложение предоставляется «КАК ЕСТЬ» («AS IS»). Установка и использование осуществляются пользователем на свой страх и риск. Автор не несёт ответственности за любые убытки.\n\n© 2026 Andrey Kozlov\\andruhapes@gmail.com").setNeutralButton("Почта") { _, _ -> mail() }.setPositiveButton("Принять") { _, _ -> getSharedPreferences("an", 0).edit().putBoolean("ok", true).apply() }.show() }
-              }
-              override fun onResume() { super.onResume(); if (Build.VERSION.SDK_INT >= 33) registerReceiver(rcv, IntentFilter("AN_UPD"), RECEIVER_NOT_EXPORTED) else registerReceiver(rcv, IntentFilter("AN_UPD")) }
-              override fun onPause() { super.onPause(); try { unregisterReceiver(rcv) } catch (_: Exception) {} }
-              private fun updSt() { val ok = File(filesDir, "model/am").exists(); st.text = if (ok) "● Модель активна (оффлайн готов)" else "Модель не установлена" }
-              private fun dl() = lifecycleScope.launch(Dispatchers.IO) {
-                  runOnUiThread { st.text = "Загрузка..." }
-                  val u1 = "https://" + "https://alphacephei.com"
-                  val u2 = "https://" + "huggingface.co/localstack/vosk-models/resolve/main/vosk-model-small-ru-0.22.zip"
-                  try {
-                      var c = if (large) u1 else u2
-                      repeat(5) {
-                          val cn = (URL(c).openConnection() as HttpURLConnection).apply { instanceFollowRedirects = false }
-                          if (cn.responseCode in 301..308) { c = cn.getHeaderField("Location"); cn.disconnect() }
-                          else { unpack(cn.inputStream); return@launch }
-                      }
-                  } catch (e: Exception) { runOnUiThread { st.text = "Ошибка: ${e.message}" } }
-              }
-              private fun unpack(inp: InputStream) {
-                  val t = File(filesDir, "tmp").apply { deleteRecursively(); mkdirs() }
-                  ZipInputStream(BufferedInputStream(inp)).use { z ->
-                      var e = z.nextEntry
-                      while (e != null) {
-                          val f = File(t, e.name)
-                          if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); FileOutputStream(f).use { z.copyTo(it) } }
-                          z.closeEntry(); e = z.nextEntry
-                      }
-                  }
-                  fun find(d: File): File? = if (File(d, "am").exists()) d else d.listFiles()?.filter { it.isDirectory }?.firstNotNullOfOrNull { find(it) }
-                  find(t)?.let { r -> File(filesDir, "model").apply { deleteRecursively(); r.copyTo(this, true) } }
-                  t.deleteRecursively(); runOnUiThread { updSt() }
-              }
-              private fun updList() {
-                  ll.removeAllViews()
-                  File(filesDir, "records").listFiles { f -> f.extension == "txt" }?.sortedByDescending { it.lastModified() }?.forEach { f ->
-                      val n = f.nameWithoutExtension; if (sel == null) sel = n
-                      val r = LinearLayout(this)
-                      r.addView(TextView(this).apply { text = "$n: ${f.readText().take(40)}"; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { sel = n; et.setText(f.readText()) } })
-                      r.addView(Button(this).apply { text = "✕"; setOnClickListener { f.delete(); File(filesDir, "records/$n.wav").delete(); updList() } })
-                      ll.addView(r)
-                  }
-              }
-          }
-          """)
-          PY
-          python3 - << 'PY'
-          a = "android" + ":"
-          p = f'{a}name="android.permission.'
-          ps = ["INTERNET","RECORD_AUDIO","FOREGROUND_SERVICE","FOREGROUND_SERVICE_MICROPHONE","POST_NOTIFICATIONS"]
-          u = "".join(f'<uses-permission {p}{x}"/>' for x in ps)
-          ns = f'xmlns:{a[:-1]}="http://android.com" xmlns:tools="http://android.com"'
-          app = f'<application {a}allowBackup="true" {a}icon="@mipmap/ic_launcher" {a}roundIcon="@mipmap/ic_launcher_round" {a}label="AnNote" {a}largeHeap="true" {a}theme="@style/Theme.Material3.Dark.NoActionBar" tools:replace="android:allowBackup,android:label,android:theme">'
-          act = f'<activity {a}name=".MainActivity" {a}exported="true"><intent-filter><action {a}name="android.intent.action.MAIN"/><category {a}name="android.intent.category.LAUNCHER"/></intent-filter></activity>'
-          srv = f'<service {a}name=".RecService" {a}exported="false" {a}foregroundServiceType="microphone"/>'
-          open("src/app/src/main/AndroidManifest.xml", "w").write(f'<manifest {ns}>{u}{app}{act}{srv}</application></manifest>')
-          PY
-          cat << 'EOF' > src/app/src/main/java/com/annote/app/MainActivity.kt
+          w("src/app/src/main/java/com/annote/app/MainActivity.kt", r"""
           package com.annote.app
-          import android.Manifest; import android.app.*; import android.content.*; import android.content.pm.PackageManager; import android.graphics.*; import android.graphics.drawable.GradientDrawable; import android.media.*; import android.net.Uri; import android.os.*; import android.view.*; import android.widget.*; import java.io.*; import java.net.*; import java.util.zip.*; import kotlin.concurrent.thread
+          import android.Manifest; import android.app.*; import android.content.*; import android.content.pm.PackageManager; import android.graphics.*; import android.graphics.drawable.GradientDrawable; import android.media.*; import android.net.Uri; import android.os.*; import android.view.*; import android.widget.*; import androidx.core.content.FileProvider; import java.io.*; import java.net.*; import java.util.zip.*; import kotlin.concurrent.thread
 
           class MainActivity : Activity() {
-              private lateinit var st: TextView; private lateinit var et: EditText; private lateinit var bRec: Button; private lateinit var ll: LinearLayout; private lateinit var bSpd: Button
-              private var rec = false; private var large = false; private var sel: String? = null; private var mp: MediaPlayer? = null; private val spds = listOf(1f, 1.25f, 1.5f, 2f); private var si = 0
-              private val rcv = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { et.setText(i?.getStringExtra("t") ?: ""); rec = i?.getBooleanExtra("r", false) == true; bRec.text = if (rec) "■ Стоп" else "● Запись"; if (!rec) updList() } }
+              private lateinit var b022: Button; private lateinit var b042: Button; private lateinit var bDl: Button; private lateinit var bRec: Button; private lateinit var bSpd: Button; private lateinit var bPct: Button
+              private lateinit var st: TextView; private lateinit var tm: TextView; private lateinit var et: EditText; private lateinit var ll: LinearLayout
+              private var rec = false; private var large = false; private var punct = true; private var sel: String? = null; private var mp: MediaPlayer? = null; private val spds = listOf(1f, 1.25f, 1.5f, 2f); private var si = 0
+              private val bg = Color.parseColor("#0B0B0D"); private val card = Color.parseColor("#16161A"); private val inp = Color.parseColor("#242429"); private val org = Color.parseColor("#FF6600")
+              private val rcv = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { et.setText(i?.getStringExtra("t") ?: ""); rec = i?.getBooleanExtra("r", false) == true; val s = i?.getLongExtra("sec", 0L) ?: 0L; tm.text = String.format("%02d:%02d", s / 60, s % 60); bRec.text = if (rec) "■ Остановить запись" else "● Начать запись"; if (!rec) updList() } }
+              private fun mDir() = if (large) "model_042" else "model_022"
+              private fun mOk() = File(filesDir, "${mDir()}/am").exists()
 
               override fun onActivityResult(req: Int, res: Int, data: Intent?) {
                   super.onActivityResult(req, res, data)
                   val u = data?.data ?: return
-                  if (req == 1) thread { try { unpack(contentResolver.openInputStream(u)!!) } catch (e: Exception) { runOnUiThread { st.text = "Ошибка: ${e.message}" } } }
+                  if (req == 1) thread { try { unpack(contentResolver.openInputStream(u)!!) } catch (e: Exception) { runOnUiThread { st.text = "Ошибка ZIP: ${e.message}" } } }
                   if (req == 2) try { contentResolver.openOutputStream(u)?.use { it.write(et.text.toString().toByteArray()) } } catch (_: Exception) {}
-                  if (req == 3) try { contentResolver.openOutputStream(u)?.use { o -> ZipOutputStream(o).use { z -> z.putNextEntry(ZipEntry("${sel ?: "AnNote"}.txt")); z.write(et.text.toString().toByteArray()); z.closeEntry(); File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { w -> z.putNextEntry(ZipEntry("$sel.wav")); w.inputStream().use { it.copyTo(z) }; z.closeEntry() } } } } catch (_: Exception) {}
+                  if (req == 3) try { File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { w -> contentResolver.openOutputStream(u)?.use { o -> w.inputStream().use { it.copyTo(o) } } } } catch (_: Exception) {}
+                  if (req == 4) try { contentResolver.openOutputStream(u)?.use { o -> ZipOutputStream(o).use { z -> z.putNextEntry(ZipEntry("${sel ?: "AnNote"}.txt")); z.write(et.text.toString().toByteArray()); z.closeEntry(); File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { w -> z.putNextEntry(ZipEntry("$sel.wav")); w.inputStream().use { it.copyTo(z) }; z.closeEntry() } } } } catch (_: Exception) {}
               }
 
               override fun onCreate(b: Bundle?) {
                   super.onCreate(b)
-                  try {
-                      val bg = Color.parseColor("#0B0B0D"); val card = Color.parseColor("#16161A"); val org = Color.parseColor("#FF6600")
-                      val sc = ScrollView(this).apply { setBackgroundColor(bg); fitsSystemWindows = true }
-                      val rt = LinearLayout(this).apply { orientation = 1; setPadding(40, 40, 40, 60) }
-                      fun btn(t: String, c: Int, fn: () -> Unit) = Button(this).apply { text = t; isAllCaps = false; setTextColor(Color.WHITE); background = GradientDrawable().apply { setColor(c); cornerRadius = 48f }; setOnClickListener { fn() } }
-                      fun mail() { try { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:andruhapes@gmail.com"))) } catch (_: Exception) { (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("email", "andruhapes@gmail.com")); Toast.makeText(this, "Почта скопирована: andruhapes@gmail.com", Toast.LENGTH_LONG).show() } }
-                      rt.addView(TextView(this).apply { text = "AnNote"; textSize = 28f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) })
-                      st = TextView(this).apply { textSize = 14f; setTextColor(org); setPadding(0, 8, 0, 20) }; rt.addView(st)
-                      rt.addView(btn("Модель 0.22 (45 МБ)", card) { large = false; dl() })
-                      rt.addView(btn("Модель 0.42 (1.8 ГБ)", card) { large = true; dl() })
-                      rt.addView(btn("Выбрать ZIP модели с телефона", card) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*" }, 1) })
-                      bRec = btn("● Запись", org) { if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startForegroundService(Intent(this, RecService::class.java).setAction(if (rec) "STOP" else "START")) else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 9) }; rt.addView(bRec)
-                      et = EditText(this).apply { hint = "Текст..."; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE); minLines = 5; setBackgroundColor(card); setPadding(24, 24, 24, 24) }; rt.addView(et)
-                      val row = LinearLayout(this)
-                      row.addView(btn("▶", card) { File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { f -> mp?.release(); mp = MediaPlayer().apply { setDataSource(f.absolutePath); prepare(); playbackParams = PlaybackParams().setSpeed(spds[si]); start() } } })
-                      bSpd = btn("1.0x", card) { si = (si + 1) % spds.size; bSpd.text = "${spds[si]}x"; if (mp?.isPlaying == true) mp?.playbackParams = PlaybackParams().setSpeed(spds[si]) }; row.addView(bSpd)
-                      row.addView(btn(".TXT", card) { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { type = "text/plain"; putExtra(Intent.EXTRA_TITLE, "${sel ?: "AnNote"}.txt") }, 2) })
-                      row.addView(btn("ZIP", org) { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { type = "application/zip"; putExtra(Intent.EXTRA_TITLE, "${sel ?: "AnNote"}.zip") }, 3) })
-                      rt.addView(row); ll = LinearLayout(this).apply { orientation = 1 }; rt.addView(ll)
-                      rt.addView(TextView(this).apply { text = "© 2026 Andrey Kozlov. Все права защищены.\\andruhapes@gmail.com"; setTextColor(Color.GRAY); textSize = 12f; gravity = Gravity.CENTER; setPadding(0, 30, 0, 0); setOnClickListener { mail() } })
-                      sc.addView(rt); setContentView(sc); updSt(); updList()
-                      window.decorView.post { if (!getSharedPreferences("an", 0).getBoolean("ok", false)) AlertDialog.Builder(this).setTitle("AnNote • Правовая информация").setMessage("Приложение предоставляется «КАК ЕСТЬ» («AS IS»). Установка и использование осуществляются пользователем на свой страх и риск. Автор не несёт ответственности за любые убытки.\n\n© 2026 Andrey Kozlov\\andruhapes@gmail.com").setNeutralButton("Почта") { _, _ -> mail() }.setPositiveButton("Принять") { _, _ -> getSharedPreferences("an", 0).edit().putBoolean("ok", true).apply() }.show() }
-                  } catch (e: Throwable) {
-                      setContentView(TextView(this).apply { text = "Ошибка старта: ${e.stackTraceToString()}"; setTextColor(Color.RED); setPadding(30, 60, 30, 30) })
-                  }
+                  val sc = ScrollView(this).apply { setBackgroundColor(bg); fitsSystemWindows = true }
+                  val rt = LinearLayout(this).apply { orientation = 1; setPadding(dp(16), dp(16), dp(16), dp(28)) }
+                  fun box(c: Int, r: Int) = GradientDrawable().apply { setColor(c); cornerRadius = dp(r).toFloat() }
+                  fun crd() = LinearLayout(this).apply { orientation = 1; background = box(card, 20); setPadding(dp(16), dp(14), dp(16), dp(14)) }
+                  fun btn(t: String, c: Int, fn: () -> Unit) = Button(this).apply { text = t; isAllCaps = false; setTextColor(Color.WHITE); textSize = 14f; setTypeface(null, Typeface.BOLD); background = box(c, 22); setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { fn() } }
+                  fun sp(h: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(h)) }
+                  fun mail() { try { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:andruhapes@gmail.com"))) } catch (_: Exception) { (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("email", "andruhapes@gmail.com")); Toast.makeText(this, "Почта скопирована: andruhapes@gmail.com", Toast.LENGTH_LONG).show() } }
+
+                  val hd = LinearLayout(this).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
+                  hd.addView(TextView(this).apply { text = "🎙"; textSize = 22f; gravity = Gravity.CENTER; background = box(org, 22); layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)) })
+                  val tt = LinearLayout(this).apply { orientation = 1; setPadding(dp(12), 0, 0, 0) }
+                  tt.addView(TextView(this).apply { text = "AnNote"; textSize = 24f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) })
+                  tt.addView(TextView(this).apply { text = "Оффлайн-транскрипция • Android 15"; textSize = 13f; setTextColor(org) })
+                  hd.addView(tt); rt.addView(hd); rt.addView(sp(14))
+
+                  val c1 = crd()
+                  val sw = LinearLayout(this).apply { orientation = 0; background = box(inp, 22); setPadding(dp(4), dp(4), dp(4), dp(4)) }
+                  b022 = btn("0.22 (45 МБ)", org) { large = false; updUi() }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+                  b042 = btn("0.42 (1.8 ГБ)", inp) { large = true; updUi() }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+                  sw.addView(b022); sw.addView(b042); c1.addView(sw); c1.addView(sp(10))
+                  st = TextView(this).apply { textSize = 13f }; c1.addView(st); c1.addView(sp(10))
+                  bDl = btn("Скачать модель 0.22", org) { dl() }; c1.addView(bDl); c1.addView(sp(8))
+                  c1.addView(btn("Выбрать ZIP модели с телефона", inp) { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*" }, 1) })
+                  rt.addView(c1); rt.addView(sp(12))
+
+                  val c2 = crd().apply { gravity = Gravity.CENTER }
+                  tm = TextView(this).apply { text = "00:00"; textSize = 42f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE); gravity = Gravity.CENTER }; c2.addView(tm); c2.addView(sp(10))
+                  bRec = btn("● Начать запись", org) { if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startForegroundService(Intent(this, RecService::class.java).setAction(if (rec) "STOP" else "START").putExtra("dir", mDir()).putExtra("punct", punct)) else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 9) }.apply { layoutParams = LinearLayout.LayoutParams(-1, -2) }
+                  c2.addView(bRec); rt.addView(c2); rt.addView(sp(12))
+
+                  val c3 = crd()
+                  et = EditText(this).apply { hint = "Здесь появится расшифровка речи..."; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE); textSize = 15f; minLines = 5; gravity = Gravity.TOP; background = box(inp, 14); setPadding(dp(12), dp(12), dp(12), dp(12)) }; c3.addView(et); c3.addView(sp(10))
+                  val r1 = LinearLayout(this)
+                  r1.addView(btn("▶ Слушать", inp) { File(filesDir, "records/$sel.wav").takeIf { it.exists() }?.let { f -> mp?.release(); mp = MediaPlayer().apply { setDataSource(f.absolutePath); prepare(); playbackParams = PlaybackParams().setSpeed(spds[si]); start() } } }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1.3f) })
+                  bSpd = btn("1.0x", inp) { si = (si + 1) % spds.size; bSpd.text = "${spds[si]}x"; if (mp?.isPlaying == true) mp?.playbackParams = PlaybackParams().setSpeed(spds[si]) }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 0.9f).apply { marginStart = dp(6) } }; r1.addView(bSpd)
+                  bPct = btn("Знаки", org) { punct = !punct; bPct.background = box(if (punct) org else inp, 22) }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) } }; r1.addView(bPct)
+                  c3.addView(r1); c3.addView(sp(8))
+
+                  val r2 = LinearLayout(this)
+                  r2.addView(btn("Сохранить", inp) { sel?.let { File(filesDir, "records/$it.txt").writeText(et.text.toString()); updList(); Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show() } }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+                  r2.addView(btn("Поделиться", inp) { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, et.text.toString()) }, "AnNote")) }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) } })
+                  c3.addView(r2); c3.addView(sp(8))
+
+                  val r3 = LinearLayout(this)
+                  r3.addView(btn(".TXT", inp) { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { type = "text/plain"; putExtra(Intent.EXTRA_TITLE, "${sel ?: "AnNote"}.txt") }, 2) }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+                  r3.addView(btn(".WAV", inp) { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { type = "audio/wav"; putExtra(Intent.EXTRA_TITLE, "${sel ?: "AnNote"}.wav") }, 3) }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) } })
+                  r3.addView(btn("ZIP (Текст+Аудио)", org) { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { type = "application/zip"; putExtra(Intent.EXTRA_TITLE, "${sel ?: "AnNote"}.zip") }, 4) }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1.5f).apply { marginStart = dp(6) } })
+                  c3.addView(r3); rt.addView(c3); rt.addView(sp(12))
+                  ll = LinearLayout(this).apply { orientation = 1 }; rt.addView(ll); rt.addView(sp(12))
+                  rt.addView(TextView(this).apply { text = "© 2026 Andrey Kozlov. Все права защищены.\nandruhapes@gmail.com"; setTextColor(Color.GRAY); textSize = 12f; gravity = Gravity.CENTER; setOnClickListener { mail() } })
+                  sc.addView(rt); setContentView(sc); updUi(); updList()
+                  window.decorView.post { if (!getSharedPreferences("an", 0).getBoolean("ok", false)) AlertDialog.Builder(this).setTitle("AnNote • Правовая информация").setMessage("Приложение предоставляется «КАК ЕСТЬ» («AS IS»). Установка и использование осуществляются пользователем на свой страх и риск. Автор не несёт ответственности за любые убытки.\n\n© 2026 Andrey Kozlov\nandruhapes@gmail.com").setNeutralButton("Почта") { _, _ -> mail() }.setPositiveButton("Принять") { _, _ -> getSharedPreferences("an", 0).edit().putBoolean("ok", true).apply() }.show() }
               }
               override fun onResume() { super.onResume(); if (Build.VERSION.SDK_INT >= 33) registerReceiver(rcv, IntentFilter("AN_UPD"), RECEIVER_NOT_EXPORTED) else registerReceiver(rcv, IntentFilter("AN_UPD")) }
               override fun onPause() { super.onPause(); try { unregisterReceiver(rcv) } catch (_: Exception) {} }
-              private fun updSt() { val ok = File(filesDir, "model/am").exists(); st.text = if (ok) "● Модель активна (оффлайн готов)" else "Модель не установлена" }
-              private fun dl() = thread { runOnUiThread { st.text = "Подключение..." }; val h = "https://"; val u = if (large) h + "alphacephei" + ".com/vosk/models/vosk-model-ru-0.42.zip" else h + "huggingface" + ".co/localstack/vosk-models/resolve/main/vosk-model-small-ru-0.22.zip"; try { var c = u; repeat(6) { val cn = (URL(c).openConnection() as HttpURLConnection).apply { instanceFollowRedirects = false; connectTimeout = 20000; readTimeout = 30000; setRequestProperty("User-Agent", "Mozilla/5.0") }; if (cn.responseCode in 301..308) { c = cn.getHeaderField("Location"); cn.disconnect() } else { unpack(cn.inputStream); return@thread } } } catch (e: Exception) { runOnUiThread { st.text = "Ошибка сети: ${e.message}" } } }
-              private fun unpack(inp: InputStream) {
-                  try {
-                      runOnUiThread { st.text = "Распаковка модели..." }
-                      val t = File(filesDir, "tmp").apply { deleteRecursively(); mkdirs() }
-                      ZipInputStream(BufferedInputStream(inp)).use { z ->
-                          var e = z.nextEntry
-                          while (e != null) {
-                              val f = File(t, e.name)
-                              if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); FileOutputStream(f).use { z.copyTo(it) } }
-                              z.closeEntry(); e = z.nextEntry
-                          }
-                      }
-                      fun find(d: File): File? = if (File(d, "am").exists()) d else d.listFiles()?.filter { it.isDirectory }?.firstNotNullOfOrNull { find(it) }
-                      val r = find(t) ?: throw Exception("В ZIP нет папки модели (am/conf)")
-                      File(filesDir, "model").apply { deleteRecursively(); r.copyRecursively(this, true) }
-                      t.deleteRecursively(); runOnUiThread { updSt() }
-                  } catch (e: Exception) { runOnUiThread { st.text = "Ошибка ZIP: ${e.message}" } }
+              private fun updUi() {
+                  fun b(c: Int) = GradientDrawable().apply { setColor(c); cornerRadius = dp(22).toFloat() }
+                  b022.background = b(if (!large) org else inp); b042.background = b(if (large) org else inp)
+                  val nm = if (large) "0.42" else "0.22"; val ok = mOk()
+                  st.text = if (ok) "● Модель $nm активна (оффлайн готов)" else "Модель $nm не установлена"
+                  st.setTextColor(if (ok) Color.parseColor("#34C759") else org)
+                  bDl.text = if (ok) "Перекачать модель $nm" else "Скачать модель $nm"
               }
+              private fun dl() = thread { runOnUiThread { st.text = "Подключение..." }; val h = "https://"; val u = if (large) h + "alphacephei" + ".com/vosk/models/vosk-model-ru-0.42.zip" else h + "huggingface" + ".co/localstack/vosk-models/resolve/main/vosk-model-small-ru-0.22.zip"; try { var c = u; repeat(6) { val cn = (URL(c).openConnection() as HttpURLConnection).apply { instanceFollowRedirects = false; connectTimeout = 20000; readTimeout = 30000; setRequestProperty("User-Agent", "Mozilla/5.0") }; if (cn.responseCode in 301..308) { c = cn.getHeaderField("Location"); cn.disconnect() } else { unpack(cn.inputStream); return@thread } } } catch (e: Exception) { runOnUiThread { st.text = "Ошибка сети: ${e.message}" } } }
+              private fun unpack(inp: InputStream) { try { runOnUiThread { st.text = "Распаковка модели..." }; val t = File(filesDir, "tmp").apply { deleteRecursively(); mkdirs() }; ZipInputStream(BufferedInputStream(inp)).use { z -> var e = z.nextEntry; while (e != null) { val f = File(t, e.name); if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); FileOutputStream(f).use { z.copyTo(it) } }; z.closeEntry(); e = z.nextEntry } }; fun find(d: File): File? = if (File(d, "am").exists()) d else d.listFiles()?.filter { it.isDirectory }?.firstNotNullOfOrNull { find(it) }; val r = find(t) ?: throw Exception("В ZIP нет папки модели (am/conf)"); File(filesDir, mDir()).apply { deleteRecursively(); r.copyRecursively(this, true) }; t.deleteRecursively(); RecService.clearCache(); runOnUiThread { updUi() } } catch (e: Exception) { runOnUiThread { st.text = "Ошибка ZIP: ${e.message}" } } }
               private fun updList() { ll.removeAllViews(); File(filesDir, "records").listFiles { f -> f.extension == "txt" }?.sortedByDescending { it.lastModified() }?.forEach { f -> val n = f.nameWithoutExtension; if (sel == null) sel = n; val r = LinearLayout(this); r.addView(TextView(this).apply { text = "$n: ${f.readText().take(40)}"; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { sel = n; et.setText(f.readText()) } }); r.addView(Button(this).apply { text = "✕"; setOnClickListener { f.delete(); File(filesDir, "records/$n.wav").delete(); updList() } }); ll.addView(r) } }
+              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
           }
-          EOF
-          python3 - << 'PY'
-          import xml.etree.ElementTree as ET
-          d = "schemas" + chr(46) + "andr" + "oid" + chr(46) + "com"
-          ns_a, ns_t = f"http://{d}/apk/res/android", f"http://{d}/tools"
-          ET.register_namespace("android", ns_a)
-          ET.register_namespace("tools", ns_t)
-          A = lambda k: f"{{{ns_a}}}{k}"
-          T = lambda k: f"{{{ns_t}}}{k}"
-          root = ET.Element("manifest")
-          for p in ["INTERNET","RECORD_AUDIO","FOREGROUND_SERVICE","FOREGROUND_SERVICE_MICROPHONE","POST_NOTIFICATIONS"]:
-              ET.SubElement(root, "uses-permission", {A("name"): f"android.permission.{p}"})
-          app = ET.SubElement(root, "application", {
-              A("allowBackup"): "true", A("icon"): "@mipmap/ic_launcher",
-              A("roundIcon"): "@mipmap/ic_launcher_round", A("label"): "AnNote",
-              A("largeHeap"): "true", A("theme"): "@style/Theme.Material3.Dark.NoActionBar",
-              T("replace"): "android:allowBackup,android:label,android:theme"
-          })
-          act = ET.SubElement(app, "activity", {A("name"): ".MainActivity", A("exported"): "true"})
-          flt = ET.SubElement(act, "intent-filter")
-          ET.SubElement(flt, "action", {A("name"): "android.intent.action.MAIN"})
-          ET.SubElement(flt, "category", {A("name"): "android.intent.category.LAUNCHER"})
-          ET.SubElement(app, "service", {A("name"): ".RecService", A("exported"): "false", A("foregroundServiceType"): "microphone"})
-          ET.ElementTree(root).write("src/app/src/main/AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
+          """)
           PY
-          echo "PG1hbmlmZXN0IHhtbG5zOmFuZHJvaWQ9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL2Fway9yZXMvYW5kcm9pZCIgeG1sbnM6dG9vbHM9Imh0dHA6Ly9zY2hlbWFzLmFuZHJvaWQuY29tL3Rvb2xzIj48dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLklOVEVSTkVUIi8+PHVzZXMtcGVybWlzc2lvbiBhbmRyb2lkOm5hbWU9ImFuZHJvaWQucGVybWlzc2lvbi5SRUNPUkRfQVVESU8iLz48dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLkZPUkVHUk9VTkRfU0VSVklDRSIvPjx1c2VzLXBlcm1pc3Npb24gYW5kcm9pZC5uYW1lPSJhbmRyb2lkLnBlcm1pc3Npb24uRk9SRUdST1VORF9TRVJWSUNFX01JQ1JPUEhPTkUiLz48dXNlcy1wZXJtaXNzaW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5wZXJtaXNzaW9uLlBPU1RfTk9USUZJQ0FUSU9OUyIvPjxhcHBsaWNhdGlvbiBhbmRyb2lkOmFsbG93QmFja3VwPSJ0cnVlIiBhbmRyb2lkOmljb249IkBtaXBtYXAvaWNfbGF1bmNoZXIiIGFuZHJvaWQ6cm91bmRJY29uPSJAbWlwbWFwL2ljX2xhdW5jaGVyX3JvdW5kIiBhbmRyb2lkOmxhYmVsPSJBbk5vdGUiIGFuZHJvaWQ6bGFyZ2VIZWFwPSJ0cnVlIiBhbmRyb2lkOnRoZW1lPSJAc3R5bGUvVGhlbWUuTWF0ZXJpYWwzLkRhcmsuTm9BY3Rpb25CYXIiIHRvb2xzOnJlcGxhY2U9ImFuZHJvaWQ6YWxsb3dCYWNrdXAsYW5kcm9pZDpsYWJlbCxhbmRyb2lkOnRoZW1lIj48YWN0aXZpdHkgYW5kcm9pZDpuYW1lPSIuTWFpbkFjdGl2aXR5IiBhbmRyb2lkOmV4cG9ydGVkPSJ0cnVlIj48aW50ZW50LWZpbHRlcj48YWN0aW9uIGFuZHJvaWQ6bmFtZT0iYW5kcm9pZC5pbnRlbnQuYWN0aW9uLk1BSU4iLz48Y2F0ZWdvcnkgYW5kcm9pZDpuYW1lPSJhbmRyb2lkLmludGVudC5jYXRlZ29yeS5MQVVOQ0hFUiIvPjwvaW50ZW50LWZpbHRlcj48L2FjdGl2aXR5PjxzZXJ2aWNlIGFuZHJvaWQ6bmFtZT0iLlJlY1NlcnZpY2UiIGFuZHJvaWQ6ZXhwb3J0ZWQ9ImZhbHNlIiBhbmRyb2lkOmZvcmVncm91bmRTZXJ2aWNlVHlwZT0ibWljcm9waG9uZSIvPjwvYXBwbGljYXRpb24+PC9tYW5pZmVzdD4=" | base64 -d > src/app/src/main/AndroidManifest.xml
-          sed -i 's|<uses-permission */>|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>|g' src/app/src/main/AndroidManifest.xml
           cd src && zip -r ../AnNote-android15-v14.zip .
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
@@ -337,11 +272,9 @@ jobs:
         with: { gradle-version: 8.7 }
       - name: Build APK
         working-directory: ./src
-        run: |
-          python3 -c 'import xml.etree.ElementTree as E; d="schemas"+chr(46)+"andr"+"oid"+chr(46)+"com"; p="ht"+"tp://"+d; a,t=f"{p}/apk/res/android",f"{p}/tools"; E.register_namespace("android",a); E.register_namespace("tools",t); r=E.Element("manifest"); [E.SubElement(r,"uses-permission",{f"{{{a}}}name":f"android{chr(46)}permission{chr(46)}{x}"}) for x in ["INTERNET","RECORD_AUDIO","FOREGROUND_SERVICE","FOREGROUND_SERVICE_MICROPHONE","POST_NOTIFICATIONS"]]; ap=E.SubElement(r,"application",{f"{{{a}}}allowBackup":"true",f"{{{a}}}icon":"@mipmap/ic_launcher",f"{{{a}}}roundIcon":"@mipmap/ic_launcher_round",f"{{{a}}}label":"AnNote",f"{{{a}}}largeHeap":"true",f"{{{a}}}theme":"@style/Theme.Material3.Dark.NoActionBar",f"{{{t}}}replace":"android:allowBackup,android:label,android:theme"}); ac=E.SubElement(ap,"activity",{f"{{{a}}}name":".MainActivity",f"{{{a}}}exported":"true"}); fl=E.SubElement(ac,"intent-filter"); E.SubElement(fl,"action",{f"{{{a}}}name":"android.intent.action.MAIN"}); E.SubElement(fl,"category",{f"{{{a}}}name":"android.intent.category.LAUNCHER"}); E.SubElement(ap,"service",{f"{{{a}}}name":".RecService",f"{{{a}}}exported":"false",f"{{{a}}}foregroundServiceType":"microphone"}); E.ElementTree(r).write("app/src/main/AndroidManifest.xml",encoding="utf-8",xml_declaration=True)'
-          cat app/src/main/AndroidManifest.xml
-          gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: AnNote-android15-v14, path: AnNote-android15-v14.zip }
       - uses: actions/upload-artifact@v4
         with: { name: AnNote-v14-debug, path: src/app/build/outputs/apk/debug/app-debug.apk }
+        
